@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import PasswordField from "@/components/ui/password-field";
 
 import {
   AuthApiError,
@@ -93,6 +94,7 @@ export default function LoginForm() {
             type="email"
             autoComplete="email"
             inputMode="email"
+            placeholder="Masukkan alamat email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             aria-invalid={Boolean(errors.email)}
@@ -106,25 +108,17 @@ export default function LoginForm() {
           ) : null}
         </div>
 
-        <div className="field">
-          <label htmlFor="password">Kata sandi</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? "login-password-error" : undefined}
-            required
-          />
-          {errors.password ? (
-            <p className="field-error" id="login-password-error">
-              {errors.password}
-            </p>
-          ) : null}
-        </div>
+        <PasswordField
+          id="password"
+          name="password"
+          label="Kata sandi"
+          autoComplete="current-password"
+          placeholder="Masukkan kata sandi"
+          value={password}
+          onChange={setPassword}
+          error={errors.password}
+          errorId="login-password-error"
+        />
 
         {formError ? (
           <p className="form-status error" role="alert">
@@ -133,14 +127,14 @@ export default function LoginForm() {
         ) : null}
 
         <button className="button" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-          {isSubmitting ? "Memproses..." : "Masuk"}
+          {isSubmitting ? "Memproses..." : "Login"}
         </button>
       </form>
 
       <p className="muted">
         Belum punya akun?{" "}
         <Link className="text-link" href="/register">
-          Daftar
+          Daftar sekarang
         </Link>
       </p>
     </>
