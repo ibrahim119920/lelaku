@@ -4,8 +4,8 @@ Diporting dari branch develop (versi sync, `user_id` Text) ke gaya backend ini: 
 `user_id` bertipe UUID supaya foreign key dari trip/chat cocok. Perubahan dari versi
 placeholder ada di migration `0006_auth_identity`.
 
-`Vehicle` belum punya modul sendiri (develop tidak menyertakannya). Ia tetap di sini
-karena `trips.vehicle_id` bergantung padanya; belum ada endpoint untuk mengelolanya.
+`Vehicle` tetap didefinisikan di sini karena `trips.vehicle_id` bergantung padanya;
+endpoint CRUD-nya ada di modul `app.vehicle` (LL-07).
 """
 
 import uuid

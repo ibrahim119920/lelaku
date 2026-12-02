@@ -1,0 +1,7 @@
+# Harus sama dengan versi di backend/requirements.txt (artefak joblib terikat versi scikit-learn).
+scikit-learn==1.9.1
+joblib>=1.4
+numpy>=2.0
+pandas>=2.2
+matplotlib>=3.9
+pytest>=8.0

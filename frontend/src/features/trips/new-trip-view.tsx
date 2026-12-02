@@ -7,12 +7,19 @@ import { type FormEvent, useState } from "react";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { ApiError, apiFetch, jsonBody, toApiError } from "@/lib/api/client";
 import { geocode } from "@/lib/api/geocode";
-import type { Trip } from "@/lib/api/types";
+import type { Trip, Vehicle } from "@/lib/api/types";
+import { useApi } from "@/lib/api/use-api";
+import { vehicleLabel } from "@/lib/vehicles";
 
 export default function NewTripView() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | string | null>(null);
+  const vehicles = useApi<Vehicle[]>("/vehicles");
+  const [vehicleId, setVehicleId] = useState("");
+  // Default ke kendaraan pertama sampai user memilih yang lain.
+  const selected =
+    vehicles.data?.find((vehicle) => vehicle.vehicle_id === vehicleId) ?? vehicles.data?.[0];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +35,7 @@ export default function NewTripView() {
       const trip = await apiFetch<Trip>(
         "/trips",
         jsonBody({
-          vehicle_id: String(form.get("vehicle_id")).trim(),
+          vehicle_id: String(form.get("vehicle_id")),
           origin,
           destination,
           // datetime-local tanpa zona; new Date() menafsirkannya di zona browser,
@@ -74,25 +81,54 @@ export default function NewTripView() {
             <input id="departure" name="departure" type="datetime-local" required />
           </div>
           <div className="field">
-            <label htmlFor="vehicle_id">ID kendaraan</label>
-            <input
-              id="vehicle_id"
-              name="vehicle_id"
-              type="text"
-              placeholder="UUID kendaraan milikmu"
-              required
-            />
+            <label htmlFor="vehicle_id">Kendaraan</label>
+            {vehicles.data && vehicles.data.length > 0 ? (
+              <select
+                id="vehicle_id"
+                name="vehicle_id"
+                value={selected?.vehicle_id ?? ""}
+                onChange={(event) => setVehicleId(event.target.value)}
+                required
+              >
+                {vehicles.data.map((vehicle) => (
+                  <option key={vehicle.vehicle_id} value={vehicle.vehicle_id}>
+                    {vehicleLabel(vehicle)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="muted">
+                {vehicles.loading ? "Memuat kendaraan…" : "Kamu belum punya kendaraan. "}
+                {!vehicles.loading ? (
+                  <Link className="text-link" href="/vehicles">
+                    Tambah kendaraan dulu
+                  </Link>
+                ) : null}
+              </p>
+            )}
+            {vehicles.error ? <ErrorNotice error={vehicles.error} /> : null}
           </div>
           <div className="field">
-            <label htmlFor="available_seats">Jumlah kursi</label>
-            <input id="available_seats" name="available_seats" type="number" min={1} defaultValue={3} required />
+            <label htmlFor="available_seats">
+              Jumlah kursi{selected ? ` (maks. ${selected.capacity})` : ""}
+            </label>
+            <input
+              id="available_seats"
+              name="available_seats"
+              type="number"
+              min={1}
+              max={selected?.capacity}
+              defaultValue={Math.min(3, selected?.capacity ?? 3)}
+              key={selected?.vehicle_id}
+              required
+            />
           </div>
           <div className="field">
             <label htmlFor="cost_per_seat">Biaya per kursi (Rp)</label>
             <input id="cost_per_seat" name="cost_per_seat" type="number" min={0} step={1000} defaultValue={0} required />
           </div>
           {error ? <ErrorNotice error={error} /> : null}
-          <button className="button" type="submit" disabled={submitting}>
+          <button className="button" type="submit" disabled={submitting || !selected}>
             {submitting ? "Memproses…" : "Publikasikan perjalanan"}
           </button>
         </form>

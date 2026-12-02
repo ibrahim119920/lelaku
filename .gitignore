@@ -30,6 +30,9 @@ test-results/
 .DS_Store
 *.log
 
+# Data mentah ML (STATS19 ±200 MB, diunduh ulang oleh ml/lelaku_ml/stats19.py)
+ml/data/raw/
+
 # Python (backend)
 __pycache__/
 *.pyc

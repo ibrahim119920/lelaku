@@ -24,6 +24,20 @@ class TripCreate(BaseModel):
     cost_per_seat: float = Field(ge=0)
 
 
+class TripUpdate(BaseModel):
+    """Semua field opsional; field yang tidak dikirim (atau null) tidak diubah.
+
+    `available_seats` adalah sisa kursi yang masih bisa dipesan (penumpang yang sudah diterima tidak dihitung).
+    """
+
+    vehicle_id: uuid.UUID | None = None
+    origin: LatLng | None = None
+    destination: LatLng | None = None
+    departure_time: AwareDatetime | None = None
+    available_seats: int | None = Field(None, ge=0)
+    cost_per_seat: float | None = Field(None, ge=0)
+
+
 class TripStatusUpdate(BaseModel):
     status: Literal["ongoing", "completed", "cancelled"]
 

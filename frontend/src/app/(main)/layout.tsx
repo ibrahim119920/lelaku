@@ -13,6 +13,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         <nav className="site-nav" aria-label="Navigasi utama">
           <Link href="/trips">Perjalanan</Link>
           <Link href="/requests">Permintaan</Link>
+          <Link href="/vehicles">Kendaraan</Link>
           <Link href="/profile">Profil</Link>
           <LogoutButton />
         </nav>

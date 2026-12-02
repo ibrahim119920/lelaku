@@ -7,12 +7,16 @@ import { type FormEvent, useCallback, useState } from "react";
 import { ErrorNotice, StatusBadge } from "@/components/ui/error-notice";
 import { RequestList } from "@/features/join-requests/request-list";
 import { RatingPanel } from "@/features/ratings/rating-panel";
+import { RiskPanel } from "@/features/trips/risk-panel";
 import { LocationLink, TripCard } from "@/features/trips/trip-card";
-import { apiFetch, jsonBody, toApiError, type ApiError } from "@/lib/api/client";
-import type { RecommendedTrip, TripDetail, TripMember, TripStatus } from "@/lib/api/types";
+import { ApiError, apiFetch, jsonBody, toApiError } from "@/lib/api/client";
+import { geocode } from "@/lib/api/geocode";
+import type { RecommendedTrip, TripDetail, TripMember, TripStatus, Vehicle } from "@/lib/api/types";
 import { useApi } from "@/lib/api/use-api";
 import { isChatParticipant } from "@/lib/chat";
 import { TRIP_STATUS_LABEL, formatDateTime, formatRupiah } from "@/lib/format";
+import { buildTripChanges, toDateTimeLocal } from "@/lib/trips";
+import { vehicleLabel } from "@/lib/vehicles";
 
 // Cermin ALLOWED_STATUS_TRANSITIONS di backend/app/trip/service.py.
 const NEXT_STATUSES: Record<TripStatus, { status: "ongoing" | "completed" | "cancelled"; label: string }[]> = {
@@ -149,6 +153,18 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
         ) : null}
       </section>
 
+      <RiskPanel tripId={tripId} />
+
+      {detail.driver.user_id === currentUserId && detail.status === "published" ? (
+        <EditTripForm
+          trip={detail}
+          hasPassengers={
+            members.data?.some((member) => member.role === "passenger" && member.status === "active") ?? true
+          }
+          onSaved={refreshTrip}
+        />
+      ) : null}
+
       {isDriver === false && detail.status === "published" ? (
         <JoinForm tripId={tripId} />
       ) : null}
@@ -197,6 +213,155 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
         </section>
       ) : null}
     </main>
+  );
+}
+
+function EditTripForm({
+  trip,
+  hasPassengers,
+  onSaved,
+}: {
+  trip: TripDetail;
+  /** Setelah ada penumpang diterima, backend hanya mengizinkan perubahan sisa kursi. */
+  hasPassengers: boolean;
+  onSaved: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const vehicles = useApi<Vehicle[]>(open && !hasPassengers ? "/vehicles" : null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      // Lokasi hanya di-geocode bila diisi; kosong = tetap. Berurutan karena batas Nominatim.
+      const origin = text("origin") ? await geocode(text("origin")) : null;
+      const destination = text("destination") ? await geocode(text("destination")) : null;
+      const changes = buildTripChanges(trip, {
+        vehicle_id: text("vehicle_id") || undefined,
+        origin,
+        destination,
+        departure: text("departure") || undefined,
+        available_seats: Number(form.get("available_seats")),
+        cost_per_seat: form.has("cost_per_seat") ? Number(form.get("cost_per_seat")) : undefined,
+      });
+      if (Object.keys(changes).length === 0) {
+        setError("Tidak ada perubahan.");
+        return;
+      }
+      await apiFetch(`/trips/${trip.trip_id}`, { method: "PATCH", body: JSON.stringify(changes) });
+      setSaved(true);
+      setOpen(false);
+      onSaved();
+    } catch (err) {
+      setError(err instanceof ApiError ? err : err instanceof Error ? err.message : toApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <section className="card stack tight">
+        <div className="row">
+          <h2>Kelola perjalanan</h2>
+          <button className="button secondary" type="button" onClick={() => setOpen(true)}>
+            Ubah perjalanan
+          </button>
+        </div>
+        {saved ? <p className="form-status success">Perubahan disimpan.</p> : null}
+      </section>
+    );
+  }
+
+  return (
+    <section className="card stack">
+      <h2>Ubah perjalanan</h2>
+      {hasPassengers ? (
+        <p className="muted">
+          Sudah ada penumpang yang diterima, jadi rute, waktu, kendaraan, dan biaya dikunci. Kamu
+          masih bisa mengubah sisa kursi atau membatalkan perjalanan.
+        </p>
+      ) : null}
+      <form className="form-grid" onSubmit={submit}>
+        {!hasPassengers ? (
+          <>
+            <div className="field">
+              <label htmlFor="edit-origin">Titik keberangkatan baru (kosongkan bila tetap)</label>
+              <input id="edit-origin" name="origin" type="text" />
+            </div>
+            <div className="field">
+              <label htmlFor="edit-destination">Tujuan baru (kosongkan bila tetap)</label>
+              <input id="edit-destination" name="destination" type="text" />
+            </div>
+            <div className="field">
+              <label htmlFor="edit-departure">Waktu keberangkatan</label>
+              <input
+                id="edit-departure"
+                name="departure"
+                type="datetime-local"
+                defaultValue={toDateTimeLocal(trip.departure_time)}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="edit-vehicle">Kendaraan</label>
+              {/* key: pasang ulang setelah daftar kendaraan dimuat agar defaultValue tetap kendaraan trip. */}
+              <select
+                key={vehicles.data ? "loaded" : "loading"}
+                id="edit-vehicle"
+                name="vehicle_id"
+                defaultValue={trip.vehicle_id}
+              >
+                {vehicles.data?.map((vehicle) => (
+                  <option key={vehicle.vehicle_id} value={vehicle.vehicle_id}>
+                    {vehicleLabel(vehicle)}
+                  </option>
+                )) ?? <option value={trip.vehicle_id}>{vehicleLabel(trip.vehicle)}</option>}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="edit-cost">Biaya per kursi (Rp)</label>
+              <input
+                id="edit-cost"
+                name="cost_per_seat"
+                type="number"
+                min={0}
+                step={1000}
+                defaultValue={trip.cost_per_seat}
+                required
+              />
+            </div>
+          </>
+        ) : null}
+        <div className="field">
+          <label htmlFor="edit-seats">Sisa kursi</label>
+          <input
+            id="edit-seats"
+            name="available_seats"
+            type="number"
+            min={hasPassengers ? 0 : 1}
+            defaultValue={trip.available_seats}
+            required
+          />
+        </div>
+        {error ? <ErrorNotice error={error} /> : null}
+        <div className="actions inline">
+          <button className="button" type="submit" disabled={busy}>
+            {busy ? "Menyimpan…" : "Simpan perubahan"}
+          </button>
+          <button className="button secondary" type="button" onClick={() => setOpen(false)} disabled={busy}>
+            Batal
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
 

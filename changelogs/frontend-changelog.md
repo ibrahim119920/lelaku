@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 
+## [2026-12-02] Risk Detection LL-09: panel perkiraan risiko di detail trip
+
+**Jenis:** Fitur baru
+**Deskripsi:** Detail trip menampilkan kartu "Perkiraan risiko" dari `GET /trips/{trip_id}/risk`: lencana Risiko rendah/sedang/tinggi, saran singkat, daftar faktor penyebab dari model, skor 0–100, versi model, dan catatan bahwa hasilnya perkiraan, bukan jaminan keselamatan. Tipe `TripRisk`/`RiskLevel` dan gaya lencana `risk-*` ditambahkan. Type-check, 22 unit test, dan production build lulus.
+**File yang terdampak:** frontend/src/features/trips/risk-panel.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/lib/api/types.ts, frontend/src/app/globals.css
+
+## [2026-12-02] Vehicle & Trip Management LL-07: halaman kendaraan dan ubah trip
+
+**Jenis:** Fitur baru + test
+**Deskripsi:** Halaman baru `/vehicles` (menu “Kendaraan”) untuk menambah, mengubah, dan menghapus kendaraan, dengan konfirmasi sebelum hapus dan state kosong. Form “Buat perjalanan” kini memilih kendaraan dari daftar milik user (bukan mengetik UUID), membatasi jumlah kursi sesuai kapasitas, dan mengarahkan ke `/vehicles` bila belum punya kendaraan. Detail trip menampilkan “Ubah perjalanan” untuk driver pemilik selama trip `published`; hanya field yang berubah yang dikirim ke `PATCH /trips/{trip_id}`, dan bila sudah ada penumpang hanya sisa kursi yang bisa diubah. Helper `lib/vehicles.ts` (normalisasi pelat sama dengan backend) dan `lib/trips.ts` (`buildTripChanges`, `toDateTimeLocal`) diuji dengan 7 unit test baru; seluruh 22 test, type-check, dan production build lulus.
+**File yang terdampak:** frontend/src/app/(main)/vehicles/page.tsx, frontend/src/app/(main)/layout.tsx, frontend/src/features/vehicles/vehicles-view.tsx, frontend/src/features/trips/new-trip-view.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/lib/api/types.ts, frontend/src/lib/vehicles.ts, frontend/src/lib/trips.ts, frontend/tests/unit/vehicles-trips.test.ts
+
 ## [2026-11-28] Join Request LL-11: daftar dan pembatalan request passenger
 
 **Jenis:** Fitur baru
