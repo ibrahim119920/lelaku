@@ -37,5 +37,24 @@ def match_score(origin_km: float, destination_km: float, time_diff: timedelta) -
     return round((origin_part + destination_part + time_part) / 3, 4)
 
 
+def match_query(
+    origin_km: float | None, destination_km: float | None, time_diff: timedelta | None
+) -> float | None:
+    """Skor kecocokan trip terhadap kueri pencarian (titik/jam yang diketik user).
+
+    Hanya bagian yang ada di kueri yang dihitung; tanpa bagian sama sekali -> None.
+    """
+    parts: list[float] = []
+    if origin_km is not None:
+        parts.append(max(0.0, 1 - origin_km / MATCH_DISTANCE_THRESHOLD_KM))
+    if destination_km is not None:
+        parts.append(max(0.0, 1 - destination_km / MATCH_DISTANCE_THRESHOLD_KM))
+    if time_diff is not None:
+        parts.append(max(0.0, 1 - abs(time_diff) / MATCH_TIME_THRESHOLD))
+    if not parts:
+        return None
+    return round(sum(parts) / len(parts), 4)
+
+
 def time_window(center: datetime) -> tuple[datetime, datetime]:
     return center - MATCH_TIME_THRESHOLD, center + MATCH_TIME_THRESHOLD

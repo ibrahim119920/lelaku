@@ -51,10 +51,28 @@ async def test_empty_before_first_share(client):
     assert body["driver"] is None
 
 
-async def test_passenger_cannot_share(client):
-    _, passenger, trip = await _ongoing_trip(client)
+async def test_passenger_can_share_and_appears_in_participants(client):
+    driver, passenger, trip = await _ongoing_trip(client)
+    tid = trip["trip_id"]
+    put = await client.post(
+        f"/trips/{tid}/locations", json={"lat": -7.775, "lng": 110.38}, headers=auth(passenger)
+    )
+    assert put.status_code == 200, put.text
+    await client.post(
+        f"/trips/{tid}/locations", json={"lat": -7.771, "lng": 110.378}, headers=auth(driver)
+    )
+    body = (await client.get(f"/trips/{tid}/locations", headers=auth(passenger))).json()
+    assert body["driver"]["lat"] == -7.771
+    assert len(body["participants"]) == 1
+    assert body["participants"][0]["lat"] == -7.775
+    assert body["participants"][0]["user_id"]
+
+
+async def test_stranger_cannot_share(client):
+    _, _, trip = await _ongoing_trip(client)
+    stranger = await make_user("Stranger2")
     resp = await client.post(
-        f"/trips/{trip['trip_id']}/locations", json={"lat": -7.77, "lng": 110.37}, headers=auth(passenger)
+        f"/trips/{trip['trip_id']}/locations", json={"lat": -7.77, "lng": 110.37}, headers=auth(stranger)
     )
     assert resp.status_code == 403, resp.text
 

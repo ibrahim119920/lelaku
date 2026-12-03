@@ -31,6 +31,14 @@ export type Trip = {
   cost_per_seat: number;
 };
 
+/** Trip hasil pencarian beserta kecocokannya terhadap kueri (bisa null bila tanpa filter). */
+export type SearchedTrip = Trip & {
+  origin_distance_km: number | null;
+  destination_distance_km: number | null;
+  time_diff_minutes: number | null;
+  score: number | null;
+};
+
 export type DriverInfo = {
   user_id: string;
   name: string;
@@ -163,8 +171,17 @@ export type DriverLocation = {
   recorded_at: string;
 };
 
+export type ParticipantLocation = {
+  user_id: string;
+  lat: number;
+  lng: number;
+  accuracy_m: number | null;
+  recorded_at: string;
+};
+
 export type LiveLocations = {
   trip_id: string;
   status: TripStatus;
   driver: DriverLocation | null;
+  participants: ParticipantLocation[];
 };

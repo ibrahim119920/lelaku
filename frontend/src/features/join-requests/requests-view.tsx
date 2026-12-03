@@ -134,7 +134,7 @@ export default function RequestsView() {
               </span>
               <strong>{rupiah(trip.cost_per_seat)}</strong>
             </div>
-            <LocationLink label="Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
+            <LocationLink label="Titik Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
             <div className="rq-row">
               <span className="rq-role">{role === "driver" ? "Pengemudi" : "Penumpang"}</span>
               <div className="rq-actions">
@@ -164,7 +164,7 @@ export default function RequestsView() {
                   <strong>{formatDateTime(request.trip.departure_time)}</strong>
                   <StatusBadge label={REQUEST_STATUS_LABEL[request.status]} tone={request.status} />
                 </div>
-                <LocationLink label="Tujuan" name={request.trip.destination_label} sub={request.trip.destination_subtitle} point={request.trip.destination} />
+                <LocationLink label="Titik Tujuan" name={request.trip.destination_label} sub={request.trip.destination_subtitle} point={request.trip.destination} />
                 <p className="rq-sub">Jemput: {request.pickup} · Diajukan {formatDateTime(request.created_at)}</p>
                 <div className="rq-actions">
                   <Link className="rq-btn" href={`/trips/${request.trip_id}`}>Detail</Link>
@@ -189,7 +189,7 @@ export default function RequestsView() {
                   <strong>{formatDateTime(trip.departure_time)}</strong>
                   <Link className="text-link" href={`/trips/${trip.trip_id}`}>Lihat trip</Link>
                 </div>
-                <LocationLink label="Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
+                <LocationLink label="Titik Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
                 <RequestList tripId={trip.trip_id} status="pending" />
               </article>
             ))}
@@ -206,7 +206,7 @@ export default function RequestsView() {
                 <strong>{formatDateTime(request.trip.departure_time)}</strong>
                 <StatusBadge label={REQUEST_STATUS_LABEL[request.status]} tone={request.status} />
               </div>
-              <LocationLink label="Tujuan" name={request.trip.destination_label} sub={request.trip.destination_subtitle} point={request.trip.destination} />
+              <LocationLink label="Titik Tujuan" name={request.trip.destination_label} sub={request.trip.destination_subtitle} point={request.trip.destination} />
               <p className="rq-sub">Jemput: {request.pickup}</p>
               <div className="rq-actions">
                 <Link className="rq-btn" href={`/trips/${request.trip_id}`}>Detail</Link>

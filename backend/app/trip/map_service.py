@@ -16,6 +16,7 @@ from app.trip.schemas import (
     LocationUpdate,
     MapBounds,
     MapPickupOut,
+    ParticipantLocationOut,
     PickupOptionOut,
     PickupSuggestionOut,
     TripMapOut,
@@ -110,21 +111,23 @@ async def suggest_pickup(
     )
 
 
-async def share_driver_location(
+def _tz_aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+async def share_live_location(
     session: AsyncSession, user_id: uuid.UUID, trip_id: uuid.UUID, data: LocationUpdate
 ) -> DriverLocationOut:
-    """Simpan posisi live driver. Hanya driver, hanya saat trip ongoing."""
+    """Simpan posisi live peserta (driver maupun penumpang yang diterima). Hanya saat trip ongoing."""
     trip = await get_trip_or_404(session, trip_id)
-    if trip.driver_id != user_id:
-        raise ForbiddenError("Hanya driver yang bisa membagikan lokasi live trip ini.")
+    if not await is_trip_participant(session, trip, user_id):
+        raise ForbiddenError("Lokasi live hanya untuk driver dan peserta yang sudah diterima di trip ini.")
     if trip.status != TripStatus.ongoing:
         raise ConflictError("Lokasi live hanya dibagikan selama trip berlangsung.")
     now = datetime.now(timezone.utc)
     existing = await repo.get_live_location(session, trip_id, user_id)
     if existing is not None:
-        recorded = existing.recorded_at if existing.recorded_at.tzinfo else existing.recorded_at.replace(
-            tzinfo=timezone.utc
-        )
+        recorded = _tz_aware(existing.recorded_at)
         if (now - recorded).total_seconds() < MIN_UPDATE_INTERVAL_SECONDS:
             return DriverLocationOut(
                 lat=existing.lat, lng=existing.lng, accuracy_m=existing.accuracy_m, recorded_at=recorded
@@ -144,21 +147,27 @@ async def share_driver_location(
 
 
 async def get_live_locations(session: AsyncSession, viewer_id: uuid.UUID, trip_id: uuid.UUID) -> LiveLocationsOut:
-    """Posisi live driver untuk peserta trip. Hanya selama ongoing; driver yang belum berbagi -> null."""
+    """Posisi live driver + peserta lain untuk peserta trip. Hanya selama ongoing."""
     trip = await get_trip_or_404(session, trip_id)
     if not await is_trip_participant(session, trip, viewer_id):
         raise ForbiddenError("Lokasi live hanya untuk driver dan peserta yang sudah diterima di trip ini.")
     if trip.status != TripStatus.ongoing:
         raise ConflictError("Lokasi live hanya tersedia selama trip berlangsung.")
-    row = await repo.get_live_location(session, trip_id, trip.driver_id)
-    driver = (
-        None
-        if row is None
-        else DriverLocationOut(
-            lat=row.lat,
-            lng=row.lng,
-            accuracy_m=row.accuracy_m,
-            recorded_at=row.recorded_at if row.recorded_at.tzinfo else row.recorded_at.replace(tzinfo=timezone.utc),
-        )
-    )
-    return LiveLocationsOut(trip_id=trip.trip_id, status=trip.status, driver=driver)
+    rows = await repo.list_live_locations(session, trip_id)
+    driver = None
+    participants: list[ParticipantLocationOut] = []
+    for row in rows:
+        recorded = _tz_aware(row.recorded_at)
+        if row.user_id == trip.driver_id:
+            driver = DriverLocationOut(lat=row.lat, lng=row.lng, accuracy_m=row.accuracy_m, recorded_at=recorded)
+        else:
+            participants.append(
+                ParticipantLocationOut(
+                    user_id=row.user_id,
+                    lat=row.lat,
+                    lng=row.lng,
+                    accuracy_m=row.accuracy_m,
+                    recorded_at=recorded,
+                )
+            )
+    return LiveLocationsOut(trip_id=trip.trip_id, status=trip.status, driver=driver, participants=participants)

@@ -20,18 +20,29 @@ export function LocationLink({
   const { lat, lng } = point;
   return (
     <a
-      className="text-link"
+      className="text-link loc"
       href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`}
       target="_blank"
       rel="noreferrer"
     >
-      <strong>{name ?? label}</strong>
-      {sub ? <small className="muted"> {sub}</small> : null}
+      <small className="loc-cap">{label}</small>
+      <span className="loc-line">
+        <strong className="loc-title">{name ?? label}</strong>
+        {sub ? (
+          <>
+            <span className="loc-sep" aria-hidden="true">
+              {" "}
+              -{" "}
+            </span>
+            <span className="loc-sub">{sub}</span>
+          </>
+        ) : null}
+      </span>
     </a>
   );
 }
 
-export function TripCard({ trip, extra }: { trip: Trip; extra?: React.ReactNode }) {
+export function TripCard({ trip, extra, compact }: { trip: Trip; extra?: React.ReactNode; compact?: boolean }) {
   return (
     <article className="trip-card">
       <div className="row">
@@ -39,8 +50,8 @@ export function TripCard({ trip, extra }: { trip: Trip; extra?: React.ReactNode 
         <StatusBadge label={TRIP_STATUS_LABEL[trip.status]} tone={trip.status} />
       </div>
       <div className="trip-route">
-        <LocationLink label="Asal" name={trip.origin_label} sub={trip.origin_subtitle} point={trip.origin} />
-        <LocationLink label="Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
+        <LocationLink label="Titik Awal" name={trip.origin_label} sub={compact ? undefined : trip.origin_subtitle} point={trip.origin} />
+        <LocationLink label="Titik Tujuan" name={trip.destination_label} sub={compact ? undefined : trip.destination_subtitle} point={trip.destination} />
       </div>
       <p className="trip-meta">
         <span>{trip.available_seats} kursi tersedia</span>

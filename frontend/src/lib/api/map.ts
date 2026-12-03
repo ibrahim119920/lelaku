@@ -11,8 +11,8 @@ export function getLiveLocations(tripId: string) {
   return apiFetch<LiveLocations>(`/trips/${tripId}/locations`);
 }
 
-/** Driver membagikan posisinya. */
-export function postDriverLocation(tripId: string, lat: number, lng: number, accuracy_m?: number) {
+/** Berbagi posisi live (driver maupun penumpang yang diterima, hanya saat ongoing). */
+export function postLiveLocation(tripId: string, lat: number, lng: number, accuracy_m?: number) {
   return apiFetch<DriverLocation>(
     `/trips/${tripId}/locations`,
     jsonBody({ lat, lng, accuracy_m: accuracy_m ?? null }),

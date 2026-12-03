@@ -139,6 +139,15 @@ class RecommendedTripOut(BaseModel):
     score: float
 
 
+class SearchTripOut(TripOut):
+    """Hasil pencarian beserta kecocokannya terhadap kueri (titik/jam yang diketik user)."""
+
+    origin_distance_km: float | None = None
+    destination_distance_km: float | None = None
+    time_diff_minutes: float | None = None
+    score: float | None = None
+
+
 class JoinedTripOut(TripOut):
     member_status: str
 
@@ -324,7 +333,18 @@ class DriverLocationOut(BaseModel):
     recorded_at: datetime
 
 
+class ParticipantLocationOut(BaseModel):
+    user_id: uuid.UUID
+    lat: float
+    lng: float
+    accuracy_m: float | None = None
+    recorded_at: datetime
+
+
 class LiveLocationsOut(BaseModel):
     trip_id: uuid.UUID
     status: TripStatus
     driver: DriverLocationOut | None = Field(description="null bila driver belum membagikan lokasi")
+    participants: list[ParticipantLocationOut] = Field(
+        default_factory=list, description="Lokasi live peserta (di luar driver) yang sedang berbagi"
+    )

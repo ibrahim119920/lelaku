@@ -7,7 +7,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { ApiError, apiFetch, jsonBody, toApiError } from "@/lib/api/client";
 import type { Message } from "@/lib/api/types";
-import { mergeMessages } from "@/lib/chat";
+import { mergeMessages, setChatReadAt } from "@/lib/chat";
 
 const POLL_INTERVAL_MS = 4000;
 const QUICK_REPLIES = ["Saya segera ke sana", "Baik, terima kasih"];
@@ -30,6 +30,7 @@ export default function ChatView({ currentUserId }: { currentUserId: string }) {
     if (incoming.length === 0) return;
     setMessages((prev) => mergeMessages(prev, incoming));
     lastSentAt.current = incoming[incoming.length - 1].sent_at;
+    setChatReadAt(tripId, incoming[incoming.length - 1].sent_at);
   }
 
   // Polling (bukan WebSocket): muat awal, lalu tiap beberapa detik minta pesan setelah sent_at terakhir.

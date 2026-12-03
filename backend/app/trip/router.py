@@ -21,6 +21,7 @@ from app.trip.schemas import (
     RideRequestDecision,
     RideRequestOut,
     RideRequestWithRequesterOut,
+    SearchTripOut,
     TripCreate,
     TripDetailOut,
     TripMapOut,
@@ -41,7 +42,7 @@ async def create_trip(data: TripCreate, session: DbSession, user_id: CurrentUser
     return await service.create_trip(session, user_id, data)
 
 
-@trips_router.get("", response_model=list[TripOut])
+@trips_router.get("", response_model=list[SearchTripOut])
 async def search_trips(
     session: DbSession,
     _: CurrentUserId,
@@ -117,7 +118,7 @@ async def get_pickup_suggestion(
 async def share_live_location(
     trip_id: uuid.UUID, data: LocationUpdate, session: DbSession, user_id: CurrentUserId
 ):
-    return await map_service.share_driver_location(session, user_id, trip_id, data)
+    return await map_service.share_live_location(session, user_id, trip_id, data)
 
 
 @trips_router.get("/{trip_id}/locations", response_model=LiveLocationsOut)
