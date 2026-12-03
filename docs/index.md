@@ -35,7 +35,8 @@ Model AI deteksi risiko perjalanan (LL-09) dijelaskan di
 Pemetaan 36 test case ke test otomatis ada di
 [Matriks Otomasi 36 Test Case](testing-matrix.md). Rencana alur verifikasi
 driver untuk deployment satu VM ada di
-[Rencana Verifikasi Driver](rencana-verifikasi-driver.md).
+[Rencana Verifikasi Driver](rencana-verifikasi-driver.md). Panduan deploy,
+smoke test, dan batasan sistem ada di [Deployment Satu VM](deployment.md).
 
 ---
 

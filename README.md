@@ -47,8 +47,17 @@ API berjalan di `http://localhost:8000`, dokumentasi interaktif di
 ## Test
 
 ```powershell
+# backend (171 test)
 cd backend
 pytest
+
+# frontend (23 unit test)
+cd ../frontend
+npm test
+
+# ML pipeline (6 test)
+cd ../ml
+python -m pytest tests -q
 ```
 
 Test membutuhkan `TEST_DATABASE_URL` yang menunjuk ke database khusus test;
@@ -58,5 +67,10 @@ database development/Supabase akan ditolak. Detail: [`docs/database-setup.md`](d
 
 - [`docs/dokumentasi-proyek.md`](docs/dokumentasi-proyek.md) — workflow, UI/UX, ERD
 - [`docs/database-setup.md`](docs/database-setup.md) — database, migrasi, Azure
+- [`docs/deployment.md`](docs/deployment.md) — deploy satu VM, smoke test, batasan
 - [`docs/auth-profile-contract.md`](docs/auth-profile-contract.md) — kontrak auth/profile
+- [`docs/ml-risk-detection.md`](docs/ml-risk-detection.md) — model risiko LL-09
+- [`docs/testing-matrix.md`](docs/testing-matrix.md) — matriks 36 test case
+- [`frontend/README.md`](frontend/README.md) — perintah dan struktur frontend
+- [`backend/README.md`](backend/README.md) — struktur modul dan catatan backend
 - [`integration-docs/`](integration-docs/README.md) — kontrak API kanonik
