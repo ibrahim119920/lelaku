@@ -9,16 +9,17 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Beranda", icon: "home" },
   { href: "/trips", label: "Cari", icon: "search" },
   { href: "/requests", label: "Perjalananku", icon: "trips" },
-  { href: "/vehicles", label: "Kendaraan", icon: "car" },
   { href: "/profile", label: "Profil", icon: "person" },
 ];
 
 const HIDE_NAV_ON: RegExp[] = [
   /^\/trips(\/|$)/, 
+  /^\/vehicles\/.+/,
 ];
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
+  if (href === "/profile" && pathname.startsWith("/vehicles")) return true; // Kendaraanku ada di bawah Profil
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
