@@ -32,6 +32,9 @@ dengan kontrak API kanonik di [`integration-docs/`](../integration-docs/README.m
 Model AI deteksi risiko perjalanan (LL-09) dijelaskan di
 [Deteksi Risiko Perjalanan Berbasis Machine Learning](ml-risk-detection.md).
 
+Pemetaan 36 test case ke test otomatis ada di
+[Matriks Otomasi 36 Test Case](testing-matrix.md).
+
 ---
 
 ## Nama Produk

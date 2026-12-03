@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 
+## [2026-12-03] Integration Testing LL-15: ESLint, Vitest terpisah, dan Playwright E2E
+
+**Jenis:** Test + tooling
+**Deskripsi:** Menambahkan ESLint (`next/core-web-vitals`) dan script `lint`; seluruh kode lulus dengan satu warning `<img>`. Vitest dibatasi ke `tests/unit` lewat `vitest.config.ts` agar file Playwright tidak ikut dijalankan. Menambahkan Playwright Chromium untuk TC-07 (halaman terlindungi), TC-13 (pencarian tanpa hasil), dan TC-17 (panel risiko di detail trip), lengkap dengan konfigurasi webServer backend/frontend dan database E2E terpisah. 22 unit test, lint, type-check, dan production build lulus; 3 test E2E lulus.
+**File yang terdampak:** frontend/.eslintrc.json, frontend/vitest.config.ts, frontend/playwright.config.ts, frontend/tests/e2e/journeys.spec.ts, frontend/tests/e2e/README.md, frontend/package.json, frontend/package-lock.json
+
 ## [2026-12-02] Risk Detection LL-09: panel perkiraan risiko di detail trip
 
 **Jenis:** Fitur baru

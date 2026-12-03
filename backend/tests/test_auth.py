@@ -206,6 +206,20 @@ async def test_profile_get_and_patch(client):
     assert (await client.get("/auth/me")).json()["data"]["phone"] == "081234567890"
 
 
+async def test_profile_patch_rejects_short_name_and_keeps_old_data(client):
+    await register(client)
+    await login(client)
+    before = (await client.get("/auth/me")).json()["data"]
+
+    resp = await client.patch("/profile", json={"name": "A", "phone": "081234567890"})
+    assert resp.status_code == 422
+    assert "name" in resp.json()["error"]["fields"]
+
+    after = (await client.get("/auth/me")).json()["data"]
+    assert after["name"] == before["name"]
+    assert after["phone"] == before["phone"]
+
+
 @pytest.mark.parametrize("field", ["email", "identity_status", "avg_rating", "password_hash", "user_id"])
 async def test_profile_patch_cannot_change_protected_fields(client, field):
     await register(client)
