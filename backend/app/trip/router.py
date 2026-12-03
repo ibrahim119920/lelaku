@@ -4,11 +4,12 @@ from datetime import date, time
 from fastapi import APIRouter, Query, status
 
 from app.core.deps import CurrentUserId, DbSession
-from app.trip import service
+from app.trip import map_service, service
 from app.trip.models import RatingRoleContext, RideRequestStatus, TripStatus
 from app.trip.schemas import (
     JoinedTripOut,
     MyRideRequestOut,
+    PickupSuggestionOut,
     RatingCreate,
     RatingOut,
     ReceivedRatingOut,
@@ -19,6 +20,7 @@ from app.trip.schemas import (
     RideRequestWithRequesterOut,
     TripCreate,
     TripDetailOut,
+    TripMapOut,
     TripMemberOut,
     TripOut,
     TripStatusUpdate,
@@ -90,6 +92,22 @@ async def my_ride_requests(
 @trips_router.get("/{trip_id}", response_model=TripDetailOut)
 async def get_trip(trip_id: uuid.UUID, session: DbSession, _: CurrentUserId):
     return await service.get_trip_detail(session, trip_id)
+
+
+@trips_router.get("/{trip_id}/map", response_model=TripMapOut)
+async def get_trip_map(trip_id: uuid.UUID, session: DbSession, user_id: CurrentUserId):
+    return await map_service.get_trip_map(session, user_id, trip_id)
+
+
+@trips_router.get("/{trip_id}/pickup-suggestion", response_model=PickupSuggestionOut)
+async def get_pickup_suggestion(
+    trip_id: uuid.UUID,
+    session: DbSession,
+    user_id: CurrentUserId,
+    lat: float = Query(..., ge=-90, le=90),
+    lng: float = Query(..., ge=-180, le=180),
+):
+    return await map_service.suggest_pickup(session, user_id, trip_id, lat, lng)
 
 
 @trips_router.patch("/{trip_id}", response_model=TripOut)

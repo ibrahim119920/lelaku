@@ -33,6 +33,8 @@ const trip: Trip = {
   vehicle_id: "vehicle-1",
   origin: { lat: -7.7713, lng: 110.3776 },
   destination: { lat: -7.7925, lng: 110.3658 },
+  origin_label: null,
+  destination_label: null,
   departure_time: "2030-01-01T00:30:00Z",
   available_seats: 3,
   status: "published",
@@ -74,6 +76,18 @@ describe("buildTripChanges", () => {
 
   it("mengabaikan field yang tidak diisi (form saat ada penumpang)", () => {
     expect(buildTripChanges(trip, { available_seats: 0 })).toEqual({ available_seats: 0 });
+  });
+
+  it("mengirim label saat rute berubah", () => {
+    expect(
+      buildTripChanges(trip, {
+        origin: { lat: -7.78, lng: 110.38 },
+        origin_label: "Gerbang UGM, Sleman",
+      }),
+    ).toEqual({
+      origin: { lat: -7.78, lng: 110.38 },
+      origin_label: "Gerbang UGM, Sleman",
+    });
   });
 });
 
