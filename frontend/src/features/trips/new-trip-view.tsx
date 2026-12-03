@@ -36,8 +36,10 @@ export default function NewTripView() {
         "/trips",
         jsonBody({
           vehicle_id: String(form.get("vehicle_id")),
-          origin,
-          destination,
+          origin: { lat: origin.lat, lng: origin.lng },
+          destination: { lat: destination.lat, lng: destination.lng },
+          origin_label: origin.label,
+          destination_label: destination.label,
           // datetime-local tanpa zona; new Date() menafsirkannya di zona browser,
           // toISOString() menghasilkan offset "Z" yang diwajibkan backend.
           departure_time: new Date(String(form.get("departure"))).toISOString(),
