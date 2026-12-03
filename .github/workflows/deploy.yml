@@ -37,13 +37,13 @@ jobs:
             set -e
             sudo -u lelaku tar -x -f /tmp/lelaku-code.tar -C /srv/lelaku
             # backend
-            sudo -u lelaku /srv/lelaku/backend/.venv/bin/pip install -q -r /srv/lelaku/backend/requirements.txt
-            sudo -u lelaku /srv/lelaku/backend/.venv/bin/alembic -c /srv/lelaku/backend/alembic.ini upgrade head
+            sudo -u lelaku sh -c 'cd /srv/lelaku/backend && /srv/lelaku/backend/.venv/bin/pip install -q -r /srv/lelaku/backend/requirements.txt'
+            sudo -u lelaku sh -c 'cd /srv/lelaku/backend && /srv/lelaku/backend/.venv/bin/alembic -c /srv/lelaku/backend/alembic.ini upgrade head'
             sudo systemctl restart lelaku-api
             # frontend (env build-time dibaca dari file di server)
             set -a; . /srv/lelaku/frontend/.env.production; set +a
-            cd /srv/lelaku/frontend && sudo -u lelaku npm ci --no-audit --no-fund
-            sudo -u lelaku npm run build
+            sudo -u lelaku sh -c 'cd /srv/lelaku/frontend && npm ci --no-audit --no-fund'
+            sudo -u lelaku sh -c 'cd /srv/lelaku/frontend && npm run build'
             sudo systemctl restart lelaku-web
             sleep 8
             curl -fsS https://api.lelaku.web.id/health
