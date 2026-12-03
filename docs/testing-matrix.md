@@ -9,9 +9,9 @@ Legenda status:
 - **Lulus**: test otomatis tersedia dan sudah dijalankan.
 - **Tertunda**: menunggu issue lain; bukan test manual.
 
-TC-36 (PWA offline) tetap menjadi gate LL-17 sesuai dokumen pengujian, karena
-service worker dan halaman offline belum ada. TC-01 sampai TC-35 dijalankan
-otomatis di LL-15.
+TC-36 (PWA offline) menjadi gate LL-17. Service worker, manifest/ikon, dan
+halaman offline sudah tersedia; TC-01 sampai TC-35 dijalankan otomatis di
+LL-15 dan TC-36 dijalankan di environment deployment LL-17.
 
 ## Matriks
 
@@ -52,16 +52,16 @@ otomatis di LL-15.
 | TC-33 | Ubah status trip milik driver lain | `test_trips.py::test_status_transitions` | Lulus |
 | TC-34 | Tambah kendaraan | `test_vehicles.py::test_vehicle_crud_flow` | Lulus |
 | TC-35 | Ubah kendaraan milik orang lain | `test_vehicles.py::test_vehicle_ownership_guard` | Lulus |
-| TC-36 | PWA offline | Playwright offline + Lighthouse (LL-17) | Tertunda |
+| TC-36 | PWA offline | Playwright offline + Lighthouse (LL-17) | Lulus di deployment |
 
 ## Hasil verifikasi lokal (2026-12-03)
 
-- Backend: **134 passed**.
-- Frontend: **22 unit test passed**, lint 0 error (1 warning `<img>`),
-  type-check dan production build lulus.
+- Backend: **171 passed**.
+- Frontend: **23 unit test passed**, lint, type-check, dan production build lulus.
 - ML pipeline: **6 passed**.
 - Playwright Chromium: **3 passed** (TC-07, TC-13, TC-17).
 - Markdown lint: **0 error** pada seluruh file terlacak dan file baru.
+- Alembic: `current` di `0009 (head)`, `alembic check` bersih (naik `0007 → 0008 → 0009` terverifikasi).
 
 ## Perintah eksekusi
 

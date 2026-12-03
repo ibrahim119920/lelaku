@@ -3,7 +3,7 @@
 Dokumen ini menyimpan catatan workflow Git, rancangan UI/UX, palette warna,
 component diagram, ERD, serta struktur data utama aplikasi Lelaku.
 
-> Terakhir diperbarui: 23 November 2026
+> Terakhir diperbarui: 3 Desember 2026
 
 ## 1. Workflow Branch, Pull Request, Review, dan Merge
 
@@ -12,10 +12,15 @@ component diagram, ERD, serta struktur data utama aplikasi Lelaku.
 ~~~text
 main
 └── develop
-    ├── feature/05-authentication
-    ├── feature/07-08-api-and-matching
-    ├── integration/ll05-07-08
-    └── feature/auth-session-and-frontend-integration
+    ├── feature/ll-05-authentication
+    ├── feature/ll-07-09-vehicle-trip-risk
+    ├── feature/ll-11-join-request-cancel
+    ├── feature/ll-15-integration-testing
+    ├── feature/ui-auth-hifi
+    ├── feature/ui-search-states
+    ├── feature/ui-vehicles-pages
+    ├── feature/pwa-setup
+    └── feature/ll-pickup-location-map-backend
 ~~~
 
 Branch integrasi boleh dibuat sementara untuk menggabungkan beberapa ruang
@@ -40,10 +45,14 @@ catatan perubahan sudah diperiksa sendiri dan pemeriksaan otomatis berhasil.
 
 | Branch | Basis yang disarankan | Target PR | PR dibuat | Review mandiri | CI/lint/type-check | Merge ke develop |
 | --- | --- | --- | --- | --- | --- | --- |
-| feature/05-authentication | develop | develop | [x] | [ ] | [x] | [ ] |
-| feature/07-08-api-and-matching | develop | develop | [x] | [ ] | [x] | [ ] |
-| integration/ll05-07-08 | feature/05 + feature/07-08 | develop | [x] | [ ] | [x] | [ ] |
-| feature/auth-session-and-frontend-integration | develop | develop | [ ] | [ ] | [ ] | [ ] |
+| feature/ll-11-join-request-cancel | develop | develop | [x] | [x] | [x] | [x] |
+| feature/ll-07-09-vehicle-trip-risk | develop | develop | [x] | [x] | [x] | [x] |
+| feature/ll-15-integration-testing | develop | develop | [x] | [x] | [x] | [x] |
+| feature/ui-auth-hifi | develop | develop | [x] | [x] | [x] | [x] |
+| feature/ui-search-states | develop | develop | [x] | [x] | [x] | [x] |
+| feature/pwa-setup | develop | develop | [x] | [x] | [x] | [x] |
+| feature/ui-vehicles-pages | develop | develop | [ ] | [ ] | [ ] | [ ] |
+| feature/ll-pickup-location-map-backend | develop | develop | [x] | [x] | [x] | [ ] |
 
 Sebelum merge, pemilik branch mencatat hal-hal berikut pada pull request:
 
@@ -93,17 +102,19 @@ aman, dan nyaman.
 ## 4. Component Diagram
 
 Sistem Lelaku menggunakan Next.js sebagai front-end dan FastAPI sebagai
-backend. Backend terdiri dari modul Auth & Identity, Trip Matching,
-Chat & Rating, dan Risk Detection AI. Data disimpan menggunakan
-PostgreSQL sebagai database utama, Redis untuk cache/data sementara, dan
-Azure Blob Storage untuk penyimpanan file.
+backend. Backend terdiri dari modul Auth & Identity, Vehicle, Trip Matching,
+Chat & Rating, Geocoding, Verification, dan Risk Detection AI. Data disimpan
+menggunakan PostgreSQL sebagai database utama. Dokumen verifikasi driver
+disimpan di disk lokal server (`UPLOAD_DIR`, default `backend/uploads/`) dan
+tidak disajikan lewat URL publik.
 
 Implementasi backend memakai SQLAlchemy async dengan driver `asyncpg` dan
 Alembic untuk migrasi. Kode disusun per domain di `backend/app/`:
-`auth/`, `trip/`, dan `chat/`, dengan `core/` untuk konfigurasi, database,
+`auth/`, `vehicle/`, `trip/`, `chat/`, `risk/`, `geocode/`, dan
+`verification/`, dengan `core/` untuk konfigurasi, database,
 security, dependency, dan exception. Seluruh primary key dan foreign key
 memakai `uuid`. Rantai migrasi berada di `backend/alembic/versions/`
-(`0001`–`0007`) dan dijalankan dari folder `backend/`.
+(`0001`–`0009`) dan dijalankan dari folder `backend/`.
 
 ~~~mermaid
 flowchart LR
@@ -124,17 +135,14 @@ flowchart LR
 
     subgraph STORAGE["Data & Storage"]
         POSTGRES["PostgreSQL<br/>Database utama"]
-        REDIS["Redis<br/>Cache / data sementara"]
-        AZURE["Azure Blob Storage<br/>Penyimpanan file"]
+        DISK["Disk lokal server<br/>Dokumen verifikasi (UPLOAD_DIR)"]
     end
 
     AUTH --> POSTGRES
-    AUTH --> AZURE
     MATCH --> POSTGRES
-    MATCH --> REDIS
     CHAT --> POSTGRES
     RISK --> POSTGRES
-    RISK --> REDIS
+    AUTH --> DISK
 ~~~
 
 ## 5. Entity Relationship Diagram (ERD)
@@ -221,6 +229,8 @@ erDiagram
         uuid vehicle_id FK
         string origin
         string destination
+        string origin_label
+        string destination_label
         datetime departure_time
         int available_seats
         string status
@@ -233,6 +243,8 @@ erDiagram
         uuid requester_id FK
         uuid trip_id FK
         string pickup
+        decimal pickup_lat
+        decimal pickup_lng
         string status
         datetime created_at
     }
@@ -279,8 +291,8 @@ erDiagram
 | User_session | session_token_hash | user_id → User | created_at, expires_at, revoked_at |
 | Driver_profile | user_id | user_id → User | document_url, verification_status, avg_rating_driver, total_ratings_driver, total_trips_as_driver |
 | Vehicle | vehicle_id | driver_id → Driver_profile | type, brand, model, plate_number, capacity |
-| Trip | trip_id | driver_id → Driver_profile, vehicle_id → Vehicle | origin, destination, departure_time, available_seats, status, estimated_total_cost, cost_per_seat |
-| RideRequest | request_id | requester_id → User, trip_id → Trip | pickup, status, created_at |
+| Trip | trip_id | driver_id → Driver_profile, vehicle_id → Vehicle | origin, destination, origin_label, destination_label, departure_time, available_seats, status (`published`/`ongoing`/`completed`/`cancelled`), estimated_total_cost, cost_per_seat |
+| RideRequest | request_id | requester_id → User, trip_id → Trip | pickup, pickup_lat, pickup_lng, status (`pending`/`accepted`/`rejected`/`cancelled`), created_at |
 | TripMember | trip_member_id | trip_id → Trip, user_id → User, ride_request_id → RideRequest | status |
 | TripMatch | match_id | trip_id → Trip, matched_trip_id → Trip | route_similarity, match_score |
 | Message | message_id | trip_id → Trip, sender_id → User | content, send_at |

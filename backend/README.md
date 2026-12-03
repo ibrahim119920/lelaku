@@ -10,9 +10,13 @@ app/
 ├── models.py        # import semua model (dipakai Alembic autogenerate)
 ├── core/            # config, database session, security (Argon2 + hash token sesi), deps, exceptions
 ├── auth/            # register/login/logout, profil, sesi cookie (router → service → repository → schemas → models)
-├── trip/            # Trip, Riderequest, Tripmember, Rating (router → service → repository → schemas → models)
-└── chat/            # Message
-alembic/versions/    # migration, satu per domain
+├── vehicle/         # CRUD kendaraan milik driver (router → service → repository → schemas → models)
+├── trip/            # Trip, RideRequest, TripMember, Rating, matching, peta & titik jemput
+├── chat/            # Message dalam trip
+├── risk/            # inference risiko trip + artefak model (router → service → predictor → features)
+├── geocode/         # pencarian koordinat via backend (Google primer, Nominatim fallback)
+└── verification/    # upload dokumen verifikasi driver (router → service → schemas)
+alembic/versions/    # migration 0001–0009, satu per domain
 tests/               # test integrasi terhadap Postgres
 ```
 
@@ -57,6 +61,5 @@ Auth memakai **sesi server-side**: login mengirim cookie `lelaku_session` (HttpO
 
 - `app/auth/deps.py::get_current_user` adalah satu-satunya tempat sesi divalidasi; modul trip/chat memakai `CurrentUserId` (`app/core/deps.py`).
 - Set `APP_ENV=development` di `.env` untuk dev lokal. Selain itu cookie memakai flag `Secure` dan butuh HTTPS.
-- Jalankan `alembic upgrade head` (sampai `0007_ride_request_cancelled`). Test memakai `create_all`, jadi migration perlu dicoba terpisah di database kosong.
-- `Vehicle` masih placeholder (belum ada modul/endpoint kendaraan).
-- Belum ada: rate limiting login, pembersihan sesi kedaluwarsa, upload dokumen identitas (FR-03).
+- Jalankan `alembic upgrade head` (sampai `0009_trip_location_labels`). Test memakai `create_all`, jadi migration perlu dicoba terpisah di database kosong.
+- Rate limiting login, pembersihan sesi kedaluwarsa, dan review admin dokumen identitas belum diimplementasikan; verifikasi driver saat ini langsung `verified` setelah upload (lihat `integration-docs/verification-api.md`).
