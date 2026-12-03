@@ -142,7 +142,9 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
 
       <div className="td-actions">
         {canChat ? (
-          <Link className="td-btn primary" href={`/chat/${tripId}`}>Chat driver</Link>
+          <Link className="td-btn primary" href={`/chat/${tripId}`}>
+            {detail.driver.user_id === currentUserId ? "Chat penumpang" : "Chat driver"}
+          </Link>
         ) : null}
         {mainActions.map((next) => (
           <button key={next.status} className="td-btn primary" type="button" disabled={busy} onClick={() => changeStatus(next.status)}>
