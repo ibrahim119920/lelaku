@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Pack tracked code
-        run: git archive HEAD backend frontend docs integration-docs changelogs > /tmp/lelaku-code.tar
+        run: git archive HEAD backend frontend docs integration-docs changelogs -o lelaku-code.tar
 
       - name: Copy code to VM
         uses: appleboy/scp-action@v0.1.7
@@ -24,7 +24,7 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USER }}
           key: ${{ secrets.VM_SSH_KEY }}
-          source: /tmp/lelaku-code.tar
+          source: lelaku-code.tar
           target: /tmp/
 
       - name: Deploy on VM
