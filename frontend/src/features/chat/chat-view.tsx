@@ -8,11 +8,15 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 import { ApiError, apiFetch, jsonBody, toApiError } from "@/lib/api/client";
 import type { Message } from "@/lib/api/types";
 import { mergeMessages } from "@/lib/chat";
-import { formatDateTime } from "@/lib/format";
 
 const POLL_INTERVAL_MS = 4000;
+const QUICK_REPLIES = ["Saya segera ke sana", "Baik, terima kasih"];
 
-export default function ChatView() {
+function hhmm(iso: string) {
+  return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+}
+
+export default function ChatView({ currentUserId }: { currentUserId: string }) {
   const { tripId } = useParams<{ tripId: string }>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [content, setContent] = useState("");
@@ -87,53 +91,60 @@ export default function ChatView() {
   const blocked = error !== null && [401, 403, 404].includes(error.status);
 
   return (
-    <main className="page-shell">
-      <section className="card stack">
-        <p>
-          <Link className="text-link" href={`/trips/${tripId}`}>
-            ← Kembali ke perjalanan
-          </Link>
-        </p>
-        <h1>Chat perjalanan</h1>
+    <main className="ch">
+      <header className="ch-top">
+        <Link className="td-back" href={`/trips/${tripId}`} aria-label="Kembali">←</Link>
+        <h1>Chat Perjalanan</h1>
+        <span />
+      </header>
 
+      <div className="ch-log" aria-live="polite">
         {error ? <ErrorNotice error={error} /> : null}
-        {loading ? <p className="muted">Memuat pesan…</p> : null}
-
-        <div className="chat-log" aria-live="polite">
-          {!loading && !blocked && messages.length === 0 ? (
-            <p className="muted">Belum ada pesan. Mulai percakapan!</p>
-          ) : null}
-          {messages.map((message) => (
-            <div className="chat-message" key={message.message_id}>
-              <div className="row">
-                <strong>{message.sender_name}</strong>
-                <span className="muted">{formatDateTime(message.sent_at)}</span>
-              </div>
-              <p>{message.content}</p>
-            </div>
-          ))}
-          <div ref={bottomRef} />
-        </div>
-
-        <form className="stack" onSubmit={send}>
-          <div className="field">
-            <label htmlFor="message">Pesan</label>
-            <textarea
-              id="message"
-              name="message"
-              rows={3}
-              maxLength={2000}
-              placeholder="Tulis pesan..."
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              disabled={blocked}
-            />
+        {loading ? <p className="rq-load">Memuat pesan…</p> : null}
+        {!loading && !blocked && messages.length === 0 ? (
+          <div className="rq-empty">
+            <strong>Belum ada pesan</strong>
+            <p>Mulai percakapan dengan driver atau penumpang.</p>
           </div>
-          <button className="button" type="submit" disabled={sending || blocked}>
-            {sending ? "Mengirim…" : "Kirim pesan"}
+        ) : null}
+        {messages.map((message) => {
+          const mine = message.sender_id === currentUserId;
+          return (
+            <div className={`ch-msg${mine ? " mine" : ""}`} key={message.message_id}>
+              {!mine ? <small className="ch-name">{message.sender_name}</small> : null}
+              <p>{message.content}</p>
+              <time dateTime={message.sent_at}>{hhmm(message.sent_at)}</time>
+            </div>
+          );
+        })}
+        <div ref={bottomRef} />
+      </div>
+
+      <div className="ch-compose">
+        <div className="ch-quick">
+          {QUICK_REPLIES.map((text) => (
+            <button key={text} type="button" disabled={blocked} onClick={() => setContent(text)}>
+              {text}
+            </button>
+          ))}
+        </div>
+        <form onSubmit={send}>
+          <input
+            id="message"
+            name="message"
+            maxLength={2000}
+            placeholder="Tulis pesan..."
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            disabled={blocked}
+            aria-label="Pesan"
+          />
+          <button className="ch-send" type="submit" disabled={sending || blocked} aria-label="Kirim pesan">
+            {sending ? "…" : "➤"}
           </button>
         </form>
-      </section>
+        <small>Jangan bagikan PIN atau kode OTP di chat.</small>
+      </div>
     </main>
   );
 }

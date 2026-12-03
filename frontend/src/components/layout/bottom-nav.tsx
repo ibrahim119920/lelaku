@@ -16,6 +16,7 @@ const HIDE_NAV_ON: RegExp[] = [
   /^\/trips(\/|$)/, 
   /^\/vehicles\/.+/,
   /^\/profile\/verification/,
+  /^\/chat\//,
 ];
 
 function isActive(pathname: string, href: string) {

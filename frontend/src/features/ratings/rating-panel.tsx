@@ -8,6 +8,8 @@ import type { Rating, TripMember } from "@/lib/api/types";
 
 type Props = { tripId: string; members: TripMember[] };
 
+const LABEL: Record<number, string> = { 1: "Buruk", 2: "Kurang", 3: "Cukup", 4: "Baik", 5: "Sangat baik" };
+
 /**
  * Rating dua arah (FR-15). Frontend belum punya user_id sendiri, jadi role_context
  * diturunkan dari peran penerima; server yang memvalidasi apakah pasangan ini sah
@@ -15,9 +17,9 @@ type Props = { tripId: string; members: TripMember[] };
  */
 export function RatingPanel({ tripId, members }: Props) {
   return (
-    <section className="stack">
+    <section className="rt">
       <h2>Beri rating</h2>
-      <p className="muted">Trip sudah selesai. Pilih anggota yang ingin kamu nilai.</p>
+      <p className="rt-lead">Perjalanan sudah selesai. Nilai anggota yang ikut bersamamu.</p>
       {members.map((member) => (
         <RatingRow key={member.user_id} tripId={tripId} member={member} />
       ))}
@@ -52,32 +54,39 @@ function RatingRow({ tripId, member }: { tripId: string; member: TripMember }) {
   }
 
   return (
-    <div className="request-item">
-      <div className="row">
-        <strong>
-          {member.name} <span className="muted">({member.role})</span>
-        </strong>
-        {done ? (
-          <span className="badge completed">Terkirim</span>
-        ) : (
-          <div className="actions inline">
-            <select
-              aria-label={`Skor untuk ${member.name}`}
-              value={score}
-              onChange={(event) => setScore(Number(event.target.value))}
-            >
-              {[5, 4, 3, 2, 1].map((value) => (
-                <option key={value} value={value}>
-                  {value} ★
-                </option>
-              ))}
-            </select>
-            <button className="button" type="button" disabled={busy} onClick={submit}>
-              Kirim
-            </button>
-          </div>
-        )}
+    <div className="rt-card">
+      <div className="rt-who">
+        <strong>{member.name}</strong>
+        <small>{member.role === "driver" ? "Driver" : "Penumpang"}</small>
       </div>
+
+      {done ? (
+        <p className="rt-done">✓ Rating terkirim. Terima kasih!</p>
+      ) : (
+        <>
+          <p className="rt-q">Bagaimana perjalananmu?</p>
+          <div className="rt-stars" role="radiogroup" aria-label={`Skor untuk ${member.name}`}>
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={score === value}
+                aria-label={`${value} bintang`}
+                className={value <= score ? "on" : ""}
+                onClick={() => setScore(value)}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+          <p className="rt-score">{score}/5 • {LABEL[score]}</p>
+          <button className="rt-submit" type="button" disabled={busy} onClick={submit}>
+            {busy ? "Mengirim…" : "Kirim rating"}
+          </button>
+          <small className="rt-foot">Ratingmu membantu perjalanan jadi lebih baik.</small>
+        </>
+      )}
       {error ? <ErrorNotice error={error} /> : null}
     </div>
   );
