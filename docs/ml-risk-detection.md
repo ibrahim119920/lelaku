@@ -20,6 +20,7 @@ Sebelum membangun model sendiri, kami mencari model pretrained dan dataset yang 
 | Data kecelakaan Indonesia | Hanya angka agregat per bulan atau per wilayah (BPS, portal data daerah) | Tidak bisa dipakai untuk melatih model |
 
 Alasan memilih STATS19:
+
 - Data resmi pemerintah UK dan tercatat per kendaraan per kecelakaan.
 - Mencatat jenis kendaraan, termasuk motor ≤125cc yang mirip motor harian di Indonesia.
 - Mencatat jam, hari, kondisi cahaya, dan tingkat keparahan.
@@ -29,7 +30,7 @@ Alasan memilih STATS19:
 
 ## 3. Arsitektur model (dua tahap)
 
-```
+```text
               DATA NYATA (UK STATS19)                         DATA SINTETIS LELAKU
  jam, akhir pekan, gelap, motor, luar kota                driver & trip simulasi + label
                   │                                                   │
@@ -125,7 +126,7 @@ Pembuatan memakai seed acak 42, sehingga hasilnya selalu sama setiap kali dijala
 
 **Langkah 4: pelabelan.** Untuk setiap trip dihitung skor risiko laten:
 
-```
+```text
 skor = 0,8 × z(road_ksi_prob)                 # risiko keparahan jalan, dari data nyata
      + 0,6 × gelap                            # keamanan personal saat gelap
      + 0,3 × motor                            # paparan langsung penumpang motor
@@ -140,6 +141,7 @@ skor = 0,8 × z(road_ksi_prob)                 # risiko keparahan jalan, dari da
 `z(road_ksi_prob)` adalah nilai `road_ksi_prob` yang distandarkan (dikurangi rata-rata, dibagi simpangan baku).
 
 Skor lalu dipotong per kuantil:
+
 - 60% terbawah menjadi **low** (skor < 1,310).
 - 28% berikutnya menjadi **medium** (1,310 ≤ skor < 3,140).
 - 12% teratas menjadi **high** (skor ≥ 3,140).
@@ -147,6 +149,7 @@ Skor lalu dipotong per kuantil:
 Komposisi ini dipilih karena sebagian besar perjalanan memang aman.
 
 **Alasan bobot.**
+
 - Komponen jalan memakai hasil model data nyata.
 - Bobot komponen perilaku adalah **asumsi tim** yang mencerminkan prinsip berikut: laporan penumpang dan kebiasaan membatalkan adalah sinyal terkuat (seperti sistem keselamatan perusahaan ride-hailing yang memakai umpan balik penumpang), pengalaman dan rating menjadi sinyal menengah, dan waktu serta jarak menjadi sinyal pelengkap.
 - Noise ditambahkan supaya label tidak bisa ditebak sempurna dari fitur, sehingga model harus mempelajari pola, bukan menyalin rumus.
@@ -264,6 +267,7 @@ python -m pytest tests            # test pipeline
 ```
 
 Latih ulang bila:
+
 - definisi fitur di `backend/app/risk/features.py` berubah (artefak lama akan ditolak saat dimuat);
 - versi scikit-learn di backend dinaikkan;
 - data nyata Lelaku sudah tersedia. Pada tahap ini, label sintetis diganti label dari laporan penumpang dan insiden nyata.

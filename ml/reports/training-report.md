@@ -107,13 +107,16 @@ Permutation importance (penurunan macro F1 bila fitur diacak):
 ## Contoh inferensi
 
 **Mobil siang, driver berpengalaman** → `low` (skor 0.00, P(KSI jalan) 17.4%)
+
 - Probabilitas: rendah 100%, sedang 0%, tinggi 0%
 - Faktor teratas: tidak ada faktor menonjol
 
 **Motor malam, driver baru** → `medium` (skor 0.50, P(KSI jalan) 26.9%)
+
 - Probabilitas: rendah 3%, sedang 95%, tinggi 2%
 - Faktor teratas: Kombinasi waktu, hari, dan kendaraan ini punya peluang kecelakaan berat lebih tinggi (data kecelakaan STATS19). (dampak 3.98); Driver baru menyelesaikan sedikit perjalanan. (dampak 1.49); Kendaraan berupa motor, lebih rentan saat terjadi kecelakaan. (dampak 0.86)
 
 **Mobil antarkota, driver sering batal dan dilaporkan** → `high` (skor 1.00, P(KSI jalan) 29.0%)
+
 - Probabilitas: rendah 0%, sedang 0%, tinggi 100%
 - Faktor teratas: Driver cukup sering membatalkan perjalanan. (dampak 4.33); Driver pernah dilaporkan oleh penumpang. (dampak 3.34); Rating driver tergolong rendah. (dampak 2.45)

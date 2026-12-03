@@ -385,6 +385,7 @@ def write_report(metrics: dict, examples: dict) -> None:
         lines += [
             f"**{title}** → `{result['risk_level']}` (skor {result['risk_score']:.2f}, "
             f"P(KSI jalan) {result['road_ksi_prob']:.1%})",
+            "",
             f"- Probabilitas: rendah {result['probabilities']['low']:.0%}, sedang {result['probabilities']['medium']:.0%}, "
             f"tinggi {result['probabilities']['high']:.0%}",
             f"- Faktor teratas: {factors}",

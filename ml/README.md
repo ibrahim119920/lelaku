@@ -34,6 +34,7 @@ python -m pytest tests
 Pada eksekusi pertama, `train` mengunduh dua CSV STATS19 (sekitar 200 MB) ke `data/raw/`. Semua langkah memakai seed 42, jadi hasilnya bisa diulang.
 
 Setelah training:
+
 1. Jalankan test backend (`cd backend && python -m pytest`), karena test risiko memuat artefak baru.
 2. Versi scikit-learn di `requirements.txt` harus sama dengan di `backend/requirements.txt`.
 
