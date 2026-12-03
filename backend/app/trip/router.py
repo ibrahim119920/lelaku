@@ -22,6 +22,7 @@ from app.trip.schemas import (
     TripMemberOut,
     TripOut,
     TripStatusUpdate,
+    TripUpdate,
 )
 
 trips_router = APIRouter(prefix="/trips", tags=["trips"])
@@ -89,6 +90,11 @@ async def my_ride_requests(
 @trips_router.get("/{trip_id}", response_model=TripDetailOut)
 async def get_trip(trip_id: uuid.UUID, session: DbSession, _: CurrentUserId):
     return await service.get_trip_detail(session, trip_id)
+
+
+@trips_router.patch("/{trip_id}", response_model=TripOut)
+async def update_trip(trip_id: uuid.UUID, data: TripUpdate, session: DbSession, user_id: CurrentUserId):
+    return await service.update_trip(session, user_id, trip_id, data)
 
 
 @trips_router.patch("/{trip_id}/status", response_model=TripOut)

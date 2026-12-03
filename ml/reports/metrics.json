@@ -1,0 +1,413 @@
+{
+  "model_version": "risk-v1-2026-12-02",
+  "trained_at": "2026-12-02",
+  "sklearn_version": "1.9.1",
+  "artifact_size_kb": 575.8,
+  "road_model": {
+    "data": {
+      "years": "2021–2025",
+      "rows": 702713,
+      "ksi_rate": 0.2125,
+      "rows_per_year": {
+        "2021": 139225,
+        "2022": 145673,
+        "2023": 143942,
+        "2024": 138381,
+        "2025": 135492
+      },
+      "motorcycle_share": 0.0709,
+      "ksi_rate_by_vehicle_and_light": [
+        {
+          "vehicle": "mobil",
+          "light": "terang",
+          "ksi_rate": 0.1994,
+          "rows": 460789
+        },
+        {
+          "vehicle": "mobil",
+          "light": "gelap",
+          "ksi_rate": 0.2364,
+          "rows": 192129
+        },
+        {
+          "vehicle": "motor",
+          "light": "terang",
+          "ksi_rate": 0.2308,
+          "rows": 34465
+        },
+        {
+          "vehicle": "motor",
+          "light": "gelap",
+          "ksi_rate": 0.2654,
+          "rows": 15330
+        }
+      ]
+    },
+    "evaluation": {
+      "selected": "hist_gradient_boosting",
+      "train_years": "2021–2024",
+      "test_year": 2025,
+      "train_rows": 567221,
+      "test_rows": 135492,
+      "train_ksi_rate": 0.2074,
+      "test_ksi_rate": 0.2337,
+      "models": {
+        "logistic_regression": {
+          "roc_auc": 0.5577,
+          "brier": 0.1782,
+          "log_loss": 0.5416
+        },
+        "hist_gradient_boosting": {
+          "roc_auc": 0.5651,
+          "brier": 0.1777,
+          "log_loss": 0.5403
+        },
+        "baseline_constant": {
+          "roc_auc": 0.5,
+          "brier": 0.1798,
+          "log_loss": 0.5458
+        }
+      }
+    },
+    "effects": [
+      {
+        "kendaraan": "mobil",
+        "jam": 8,
+        "akhir_pekan": false,
+        "gelap": false,
+        "p_ksi": 0.1553
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 8,
+        "akhir_pekan": true,
+        "gelap": false,
+        "p_ksi": 0.1911
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 13,
+        "akhir_pekan": false,
+        "gelap": false,
+        "p_ksi": 0.1734
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 13,
+        "akhir_pekan": true,
+        "gelap": false,
+        "p_ksi": 0.1798
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 20,
+        "akhir_pekan": false,
+        "gelap": true,
+        "p_ksi": 0.1888
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 20,
+        "akhir_pekan": true,
+        "gelap": true,
+        "p_ksi": 0.2138
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 2,
+        "akhir_pekan": false,
+        "gelap": true,
+        "p_ksi": 0.2476
+      },
+      {
+        "kendaraan": "mobil",
+        "jam": 2,
+        "akhir_pekan": true,
+        "gelap": true,
+        "p_ksi": 0.2696
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 8,
+        "akhir_pekan": false,
+        "gelap": false,
+        "p_ksi": 0.222
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 8,
+        "akhir_pekan": true,
+        "gelap": false,
+        "p_ksi": 0.2317
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 13,
+        "akhir_pekan": false,
+        "gelap": false,
+        "p_ksi": 0.1652
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 13,
+        "akhir_pekan": true,
+        "gelap": false,
+        "p_ksi": 0.1891
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 20,
+        "akhir_pekan": false,
+        "gelap": true,
+        "p_ksi": 0.2111
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 20,
+        "akhir_pekan": true,
+        "gelap": true,
+        "p_ksi": 0.2043
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 2,
+        "akhir_pekan": false,
+        "gelap": true,
+        "p_ksi": 0.372
+      },
+      {
+        "kendaraan": "motor",
+        "jam": 2,
+        "akhir_pekan": true,
+        "gelap": true,
+        "p_ksi": 0.336
+      }
+    ]
+  },
+  "synthetic_dataset": {
+    "seed": 42,
+    "n_drivers": 3000,
+    "n_trips": 30000,
+    "problem_driver_share": 0.12,
+    "new_driver_share": 0.25,
+    "motorcycle_share": 0.55,
+    "label_weights": {
+      "road_ksi_z": 0.8,
+      "is_dark": 0.6,
+      "is_motorcycle": 0.3,
+      "distance_per_50km": 0.5,
+      "inexperience": 1.0,
+      "rating_deficit": 0.8,
+      "cancel_rate": 4.0,
+      "reports": 0.7
+    },
+    "label_noise_sd": 0.45,
+    "label_quantiles": [
+      0.6,
+      0.88
+    ],
+    "label_counts": {
+      "low": 18000,
+      "medium": 8400,
+      "high": 3600
+    },
+    "label_cutoffs": [
+      1.3102590426333895,
+      3.140128191245866
+    ],
+    "road_ksi_mean_sd": [
+      0.23102188999999998,
+      0.07134329436849417
+    ]
+  },
+  "risk_model": {
+    "selected": "hist_gradient_boosting",
+    "selection_rule": "macro F1 tertinggi pada 5-fold GroupKFold (per driver) di data latih",
+    "train_rows": 24041,
+    "test_rows": 5959,
+    "comparison": {
+      "logistic_regression": {
+        "cv_macro_f1_mean": 0.8046,
+        "cv_macro_f1_std": 0.0101,
+        "test_macro_f1": 0.8019,
+        "test_accuracy": 0.8273
+      },
+      "random_forest": {
+        "cv_macro_f1_mean": 0.8205,
+        "cv_macro_f1_std": 0.0104,
+        "test_macro_f1": 0.8185,
+        "test_accuracy": 0.8379
+      },
+      "hist_gradient_boosting": {
+        "cv_macro_f1_mean": 0.8242,
+        "cv_macro_f1_std": 0.0103,
+        "test_macro_f1": 0.8217,
+        "test_accuracy": 0.8392
+      }
+    },
+    "test_accuracy": 0.8392,
+    "test_macro_f1": 0.8217,
+    "per_class": {
+      "low": {
+        "precision": 0.929,
+        "recall": 0.863,
+        "f1-score": 0.8948,
+        "support": 3592.0
+      },
+      "medium": {
+        "precision": 0.6965,
+        "recall": 0.7705,
+        "f1-score": 0.7317,
+        "support": 1695.0
+      },
+      "high": {
+        "precision": 0.7965,
+        "recall": 0.8854,
+        "f1-score": 0.8386,
+        "support": 672.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        3100,
+        492,
+        0
+      ],
+      [
+        237,
+        1306,
+        152
+      ],
+      [
+        0,
+        77,
+        595
+      ]
+    ],
+    "permutation_importance": [
+      {
+        "feature": "road_ksi_prob",
+        "mean": 0.2575,
+        "std": 0.0027
+      },
+      {
+        "feature": "driver_report_count",
+        "mean": 0.1158,
+        "std": 0.0029
+      },
+      {
+        "feature": "driver_cancel_rate",
+        "mean": 0.0954,
+        "std": 0.001
+      },
+      {
+        "feature": "driver_completed_trips",
+        "mean": 0.0482,
+        "std": 0.003
+      },
+      {
+        "feature": "driver_avg_rating",
+        "mean": 0.0283,
+        "std": 0.0021
+      },
+      {
+        "feature": "is_dark",
+        "mean": 0.0243,
+        "std": 0.0019
+      },
+      {
+        "feature": "driver_total_ratings",
+        "mean": 0.0078,
+        "std": 0.0013
+      },
+      {
+        "feature": "distance_km",
+        "mean": 0.0037,
+        "std": 0.0008
+      },
+      {
+        "feature": "is_motorcycle",
+        "mean": -0.0014,
+        "std": 0.0023
+      }
+    ]
+  },
+  "reference_values": {
+    "is_dark": 0.0,
+    "is_motorcycle": 0.0,
+    "driver_completed_trips": 30.0,
+    "driver_avg_rating": 4.8,
+    "driver_total_ratings": 20.0,
+    "driver_cancel_rate": 0.0,
+    "driver_report_count": 0.0,
+    "road_ksi_prob": 0.2007,
+    "distance_km": 8.0
+  },
+  "examples": {
+    "Mobil siang, driver berpengalaman": {
+      "risk_level": "low",
+      "risk_score": 0.001,
+      "road_ksi_prob": 0.1745,
+      "probabilities": {
+        "low": 0.999,
+        "medium": 0.001,
+        "high": 0.0
+      },
+      "top_factors": []
+    },
+    "Motor malam, driver baru": {
+      "risk_level": "medium",
+      "risk_score": 0.498,
+      "road_ksi_prob": 0.2693,
+      "probabilities": {
+        "low": 0.029,
+        "medium": 0.946,
+        "high": 0.024
+      },
+      "top_factors": [
+        {
+          "feature": "road_ksi_prob",
+          "message": "Kombinasi waktu, hari, dan kendaraan ini punya peluang kecelakaan berat lebih tinggi (data kecelakaan STATS19).",
+          "impact": 3.982
+        },
+        {
+          "feature": "driver_completed_trips",
+          "message": "Driver baru menyelesaikan sedikit perjalanan.",
+          "impact": 1.493
+        },
+        {
+          "feature": "is_motorcycle",
+          "message": "Kendaraan berupa motor, lebih rentan saat terjadi kecelakaan.",
+          "impact": 0.858
+        }
+      ]
+    },
+    "Mobil antarkota, driver sering batal dan dilaporkan": {
+      "risk_level": "high",
+      "risk_score": 1.0,
+      "road_ksi_prob": 0.2896,
+      "probabilities": {
+        "low": 0.0,
+        "medium": 0.0,
+        "high": 1.0
+      },
+      "top_factors": [
+        {
+          "feature": "driver_cancel_rate",
+          "message": "Driver cukup sering membatalkan perjalanan.",
+          "impact": 4.329
+        },
+        {
+          "feature": "driver_report_count",
+          "message": "Driver pernah dilaporkan oleh penumpang.",
+          "impact": 3.342
+        },
+        {
+          "feature": "driver_avg_rating",
+          "message": "Rating driver tergolong rendah.",
+          "impact": 2.452
+        }
+      ]
+    }
+  }
+}

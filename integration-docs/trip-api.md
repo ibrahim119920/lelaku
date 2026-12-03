@@ -204,6 +204,46 @@ Daftar anggota trip: driver (selalu elemen pertama) diikuti passenger yang reque
 
 ---
 
+## PATCH /trips/{trip_id}
+
+Driver mengubah data trip miliknya selama trip masih `published` (LL-07). Semua field opsional; field yang tidak dikirim atau bernilai `null` tidak diubah.
+
+**Body (contoh):**
+
+```json
+{
+  "vehicle_id": "a1b2c3d4-0000-4000-8000-0000000000v2",
+  "origin": { "lat": -7.7713, "lng": 110.3776 },
+  "destination": { "lat": -7.7925, "lng": 110.3658 },
+  "departure_time": "2026-10-01T08:00:00+07:00",
+  "available_seats": 2,
+  "cost_per_seat": 12000
+}
+```
+
+- `available_seats` adalah **sisa** kursi yang masih bisa dipesan. Penumpang yang sudah diterima tidak dihitung di sini.
+- `available_seats` + jumlah penumpang aktif tidak boleh melebihi `capacity` kendaraan.
+- `available_seats` minimal 1 selama belum ada penumpang. Setelah ada penumpang, nilai `0` diizinkan untuk menutup pemesanan.
+- Setelah ada penumpang yang diterima, hanya `available_seats` yang bisa diubah. Rute, waktu, kendaraan, dan biaya dikunci karena sudah disepakati.
+- `departure_time` wajib memakai offset zona waktu dan harus di masa depan.
+- `estimated_total_cost` dihitung ulang server: `cost_per_seat × (available_seats + penumpang aktif)`.
+
+Untuk membatalkan trip, pakai `PATCH /trips/{trip_id}/status` dengan `cancelled`.
+
+**Response 200:** objek Trip yang sudah diperbarui.
+
+**Error:**
+
+| Status | Kapan |
+| --- | --- |
+| 400 | Body kosong, kursi melebihi kapasitas, kursi 0 tanpa penumpang, atau `departure_time` tidak di masa depan |
+| 403 | User bukan driver pemilik trip, atau `vehicle_id` baru bukan miliknya |
+| 404 | Trip atau kendaraan tidak ditemukan |
+| 409 | Trip tidak berstatus `published`, atau mengubah field yang dikunci setelah ada penumpang |
+| 422 | Tipe salah, lat/lng di luar rentang, angka negatif, `departure_time` tanpa offset |
+
+---
+
 ## PATCH /trips/{trip_id}/status
 
 Driver mengubah status trip secara manual.

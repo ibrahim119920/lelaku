@@ -11,7 +11,9 @@ from app.chat.router import messages_router
 from app.core.config import get_settings
 from app.core.database import engine
 from app.core.exceptions import ApiError, AppError, api_error_handler, app_error_handler
+from app.risk.router import risk_router
 from app.trip.router import trips_router, users_router
+from app.vehicle.router import vehicles_router
 
 app = FastAPI(title="Lelaku API")
 
@@ -27,7 +29,9 @@ app.add_exception_handler(ApiError, api_error_handler)
 
 app.include_router(auth_router)
 app.include_router(profile_router)
+app.include_router(vehicles_router)
 app.include_router(trips_router)
+app.include_router(risk_router)
 app.include_router(messages_router)
 app.include_router(users_router)
 

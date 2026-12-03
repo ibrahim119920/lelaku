@@ -370,6 +370,30 @@ button.button {
   color: #991b1b;
 }
 
+.badge.risk-low {
+  background: #ccfbf1;
+  color: var(--primary-dark);
+}
+
+.badge.risk-medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge.risk-high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.risk-factors {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.risk-factors li + li {
+  margin-top: 0.25rem;
+}
+
 .search-form {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   max-width: none;

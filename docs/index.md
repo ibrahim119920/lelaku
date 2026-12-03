@@ -29,6 +29,9 @@ Panduan database dan migrasi ada di [Database PostgreSQL](database-setup.md).
 Kontrak auth/profile ada di [Kontrak Auth dan Profile](auth-profile-contract.md),
 dengan kontrak API kanonik di [`integration-docs/`](../integration-docs/README.md).
 
+Model AI deteksi risiko perjalanan (LL-09) dijelaskan di
+[Deteksi Risiko Perjalanan Berbasis Machine Learning](ml-risk-detection.md).
+
 ---
 
 ## Nama Produk

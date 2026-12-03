@@ -9,6 +9,7 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Beranda", icon: "home" },
   { href: "/trips", label: "Cari", icon: "search" },
   { href: "/requests", label: "Perjalananku", icon: "trips" },
+  { href: "/vehicles", label: "Kendaraan", icon: "car" },
   { href: "/profile", label: "Profil", icon: "person" },
 ];
 

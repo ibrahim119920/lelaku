@@ -40,8 +40,19 @@ async def get_trip_detail(
     return tuple(row) if row else None
 
 
-async def get_vehicle(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehicle | None:
-    return await session.get(Vehicle, vehicle_id)
+async def get_vehicle(session: AsyncSession, vehicle_id: uuid.UUID, *, for_update: bool = False) -> Vehicle | None:
+    stmt = select(Vehicle).where(Vehicle.vehicle_id == vehicle_id)
+    if for_update:
+        # Dikunci bersama PATCH /vehicles supaya kapasitas tidak berubah di tengah validasi kursi.
+        stmt = stmt.with_for_update()
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def count_active_members(session: AsyncSession, trip_id: uuid.UUID) -> int:
+    stmt = select(func.count(TripMember.trip_member_id)).where(
+        TripMember.trip_id == trip_id, TripMember.status == TripMemberStatus.active.value
+    )
+    return int((await session.execute(stmt)).scalar_one())
 
 
 async def get_driver_profile(session: AsyncSession, user_id: uuid.UUID) -> DriverProfile | None:

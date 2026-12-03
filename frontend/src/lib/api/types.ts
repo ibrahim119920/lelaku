@@ -27,6 +27,19 @@ export type DriverInfo = {
   total_ratings_driver: number;
 };
 
+export type VehicleType = "car" | "motorcycle";
+
+/** Kendaraan milik user sendiri (GET /vehicles). */
+export type Vehicle = {
+  vehicle_id: string;
+  driver_id: string;
+  type: VehicleType;
+  brand: string;
+  model: string;
+  plate_number: string;
+  capacity: number;
+};
+
 export type VehicleInfo = {
   vehicle_id: string;
   type: string;
@@ -37,6 +50,18 @@ export type VehicleInfo = {
 };
 
 export type TripDetail = Trip & { driver: DriverInfo; vehicle: VehicleInfo };
+
+export type RiskLevel = "low" | "medium" | "high";
+
+export type TripRisk = {
+  trip_id: string;
+  risk_level: RiskLevel;
+  risk_score: number;
+  probabilities: Record<RiskLevel, number>;
+  road_ksi_prob: number;
+  top_factors: { feature: string; message: string; impact: number }[];
+  model_version: string;
+};
 
 export type JoinedTrip = Trip & { member_status: "active" | "cancelled" };
 

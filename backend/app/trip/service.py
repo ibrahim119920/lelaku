@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.models import Vehicle
 from app.core.config import get_settings
 from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.trip import matching
@@ -34,6 +35,7 @@ from app.trip.schemas import (
     TripDetailOut,
     TripMemberOut,
     TripOut,
+    TripUpdate,
     VehicleInfo,
 )
 
@@ -55,16 +57,21 @@ async def get_trip_or_404(session: AsyncSession, trip_id: uuid.UUID, *, for_upda
     return trip
 
 
+async def _get_own_vehicle(session: AsyncSession, user_id: uuid.UUID, vehicle_id: uuid.UUID) -> Vehicle:
+    vehicle = await repo.get_vehicle(session, vehicle_id, for_update=True)
+    if vehicle is None:
+        raise NotFoundError("Kendaraan tidak ditemukan.")
+    if vehicle.driver_id != user_id:
+        raise ForbiddenError("Kendaraan ini bukan milikmu.")
+    return vehicle
+
+
 async def create_trip(session: AsyncSession, user_id: uuid.UUID, data: TripCreate) -> TripOut:
     profile = await repo.get_driver_profile(session, user_id)
     if profile is None or profile.verification_status != "verified":
         raise ForbiddenError("Hanya driver terverifikasi yang bisa mempublikasikan trip.")
 
-    vehicle = await repo.get_vehicle(session, data.vehicle_id)
-    if vehicle is None:
-        raise NotFoundError("Kendaraan tidak ditemukan.")
-    if vehicle.driver_id != user_id:
-        raise ForbiddenError("Kendaraan ini bukan milikmu.")
+    vehicle = await _get_own_vehicle(session, user_id, data.vehicle_id)
     if data.available_seats > vehicle.capacity:
         raise BadRequestError(f"available_seats melebihi kapasitas kendaraan ({vehicle.capacity}).")
     if data.departure_time <= datetime.now(UTC):
@@ -214,6 +221,58 @@ async def list_my_joined_trips(session: AsyncSession, user_id: uuid.UUID) -> lis
         JoinedTripOut(**TripOut.from_model(trip).model_dump(), member_status=member_status)
         for trip, member_status in await repo.list_joined_trips(session, user_id)
     ]
+
+
+# Field yang menyangkut kesepakatan dengan penumpang; dikunci setelah ada penumpang diterima.
+_LOCKED_AFTER_ACCEPT = {"vehicle_id", "origin", "destination", "departure_time", "cost_per_seat"}
+
+
+async def update_trip(session: AsyncSession, user_id: uuid.UUID, trip_id: uuid.UUID, data: TripUpdate) -> TripOut:
+    changes = data.model_dump(exclude_none=True)
+    if not changes:
+        raise BadRequestError("Tidak ada data yang diubah.")
+
+    # Kunci trip supaya edit kursi tidak balapan dengan accept request.
+    trip = await get_trip_or_404(session, trip_id, for_update=True)
+    if trip.driver_id != user_id:
+        raise ForbiddenError("Hanya driver pemilik trip yang bisa mengubah trip.")
+    if trip.status != TripStatus.published:
+        raise ConflictError("Trip hanya bisa diubah selama berstatus published.")
+
+    members = await repo.count_active_members(session, trip.trip_id)
+    if members > 0 and _LOCKED_AFTER_ACCEPT & changes.keys():
+        raise ConflictError(
+            "Sudah ada penumpang yang diterima: rute, waktu, kendaraan, dan biaya tidak bisa diubah. "
+            "Kamu masih bisa mengubah jumlah kursi atau membatalkan perjalanan."
+        )
+    if data.departure_time is not None and data.departure_time <= datetime.now(UTC):
+        raise BadRequestError("departure_time harus di masa depan.")
+
+    vehicle = await _get_own_vehicle(session, user_id, data.vehicle_id or trip.vehicle_id)
+    seats = trip.available_seats if data.available_seats is None else data.available_seats
+    if seats + members > vehicle.capacity:
+        raise BadRequestError(
+            f"Jumlah kursi ({seats} tersisa + {members} penumpang) melebihi kapasitas kendaraan ({vehicle.capacity})."
+        )
+    if seats + members == 0:
+        raise BadRequestError("available_seats minimal 1 selama belum ada penumpang.")
+
+    if data.vehicle_id is not None:
+        trip.vehicle_id = vehicle.vehicle_id
+    if data.origin is not None:
+        trip.origin_lat, trip.origin_lng = data.origin.lat, data.origin.lng
+    if data.destination is not None:
+        trip.destination_lat, trip.destination_lng = data.destination.lat, data.destination.lng
+    if data.departure_time is not None:
+        trip.departure_time = data.departure_time
+    if data.cost_per_seat is not None:
+        trip.cost_per_seat = data.cost_per_seat
+    trip.available_seats = seats
+    # Total dihitung dari seluruh kursi trip (sisa + yang sudah terisi); saat publish sama dengan cost × seats.
+    trip.estimated_total_cost = trip.cost_per_seat * (seats + members)
+
+    await session.commit()
+    return TripOut.from_model(trip)
 
 
 async def update_trip_status(
