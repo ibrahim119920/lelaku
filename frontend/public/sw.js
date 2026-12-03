@@ -1,8 +1,14 @@
-const CACHE = "lelaku-static-v1";
-const PRECACHE = ["/icons/icon-192x192.png", "/icons/icon-512x512.png"];
+const CACHE = "lelaku-static-v2";
+const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  // Gagal menyimpan halaman offline tidak boleh menggagalkan seluruh service worker.
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.add(OFFLINE_URL))
+      .catch(() => {}),
+  );
   self.skipWaiting();
 });
 
@@ -19,10 +25,18 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
 
+  // Navigasi halaman: HANYA jika jaringan benar-benar gagal, tampilkan halaman offline.
+  // Halaman yang berisi data login tidak pernah disimpan di cache.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()),
+    );
+    return;
+  }
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Hanya file statis. Halaman dan API (berisi data login) tidak pernah di-cache.
   const isStatic =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
