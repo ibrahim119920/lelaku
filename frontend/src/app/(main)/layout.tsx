@@ -1,24 +1,14 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import LogoutButton from "@/features/auth/logout-button";
+import BottomNav from "@/components/layout/bottom-nav";
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   return (
-    <>
-      <header className="site-header">
-        <Link className="brand" href="/">
-          Lelaku
-        </Link>
-        <nav className="site-nav" aria-label="Navigasi utama">
-          <Link href="/trips">Perjalanan</Link>
-          <Link href="/requests">Permintaan</Link>
-          <Link href="/vehicles">Kendaraan</Link>
-          <Link href="/profile">Profil</Link>
-          <LogoutButton />
-        </nav>
-      </header>
-      {children}
-    </>
+    <div className="app-frame">
+      <div className="app-shell">
+        {children}
+        <BottomNav />
+      </div>
+    </div>
   );
 }

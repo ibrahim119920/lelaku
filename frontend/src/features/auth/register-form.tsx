@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
+import PasswordField from "@/components/ui/password-field";
 import {
   AuthApiError,
   getAuthErrorMessage,
@@ -112,12 +113,13 @@ export default function RegisterForm() {
     <>
       <form className="form-grid" onSubmit={handleSubmit} noValidate>
         <div className="field">
-          <label htmlFor="name">Nama</label>
+          <label htmlFor="name">Nama lengkap</label>
           <input
             id="name"
             name="name"
             type="text"
             autoComplete="name"
+            placeholder="Masukkan nama lengkap"
             value={form.name}
             onChange={(event) => updateField("name", event.target.value)}
             aria-invalid={Boolean(errors.name)}
@@ -132,34 +134,14 @@ export default function RegisterForm() {
         </div>
 
         <div className="field">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={form.email}
-            onChange={(event) => updateField("email", event.target.value)}
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? "register-email-error" : undefined}
-            required
-          />
-          {errors.email ? (
-            <p className="field-error" id="register-email-error">
-              {errors.email}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="field">
-          <label htmlFor="phone">Nomor telepon</label>
+          <label htmlFor="phone">No. telepon</label>
           <input
             id="phone"
             name="phone"
             type="tel"
             autoComplete="tel"
             inputMode="tel"
+            placeholder="Masukkan nomor telepon"
             value={form.phone}
             onChange={(event) => updateField("phone", event.target.value)}
             aria-invalid={Boolean(errors.phone)}
@@ -174,25 +156,39 @@ export default function RegisterForm() {
         </div>
 
         <div className="field">
-          <label htmlFor="password">Kata sandi</label>
+          <label htmlFor="email">Email</label>
           <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            value={form.password}
-            onChange={(event) => updateField("password", event.target.value)}
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? "register-password-error" : undefined}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="Masukkan alamat email"
+            value={form.email}
+            onChange={(event) => updateField("email", event.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "register-email-error" : undefined}
             required
           />
-          {errors.password ? (
-            <p className="field-error" id="register-password-error">
-              {errors.password}
+          {errors.email ? (
+            <p className="field-error" id="register-email-error">
+              {errors.email}
             </p>
           ) : null}
         </div>
+
+        <PasswordField
+          id="password"
+          name="password"
+          label="Kata sandi"
+          autoComplete="new-password"
+          placeholder="Buat kata sandi (min. 8 karakter)"
+          minLength={8}
+          value={form.password}
+          onChange={(value) => updateField("password", value)}
+          error={errors.password}
+          errorId="register-password-error"
+        />
 
         {formError ? (
           <p className="form-status error" role="alert">
@@ -201,9 +197,9 @@ export default function RegisterForm() {
         ) : null}
         {successMessage ? (
           <p className="form-status success" role="status">
-            {successMessage} {" "}
+            {successMessage}{" "}
             <Link className="text-link" href="/login">
-              Masuk
+              Login
             </Link>
           </p>
         ) : null}
@@ -216,7 +212,7 @@ export default function RegisterForm() {
       <p className="muted">
         Sudah punya akun?{" "}
         <Link className="text-link" href="/login">
-          Masuk
+          Login
         </Link>
       </p>
     </>
