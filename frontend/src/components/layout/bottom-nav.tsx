@@ -12,6 +12,12 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/profile", label: "Profil", icon: "person" },
 ];
 
+const HIDE_NAV_ON: RegExp[] = [
+  /^\/trips$/, 
+  // /^\/trips\/new$/, 
+  // /^\/chat\//,      
+];
+
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -19,6 +25,10 @@ function isActive(pathname: string, href: string) {
 
 export default function BottomNav() {
   const pathname = usePathname();
+
+  if (HIDE_NAV_ON.some((rule) => rule.test(pathname))) {
+    return null;
+  }
 
   return (
     <nav className="bottom-nav" aria-label="Navigasi utama">
