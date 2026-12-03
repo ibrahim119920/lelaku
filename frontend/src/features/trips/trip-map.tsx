@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch, toApiError } from "@/lib/api/client";
 import { getLiveLocations, getTripMap, postDriverLocation } from "@/lib/api/map";
 import type { LatLng, Trip } from "@/lib/api/types";
+import { formatDistance, haversineKm } from "@/lib/geo";
 
 const LOC_MS = 500;
 const STATUS_MS = 2000;
@@ -23,22 +24,18 @@ type Props = {
 
 function pin(color: string, label: string): string {
   return (
-    `<svg width="28" height="38" viewBox="0 0 28 38" aria-hidden="true">` +
-    `<path d="M14 0C6.3 0 0 6.3 0 14c0 10.5 14 24 14 24s14-13.5 14-24C28 6.3 21.7 0 14 0z" fill="${color}"/>` +
-    `<circle cx="14" cy="14" r="5.5" fill="#fff"/></svg>` +
-    `<span style="display:block;text-align:center;font-size:11px;font-weight:700;color:#34432b;white-space:nowrap">${label}</span>`
+    `<div style="display:flex;flex-direction:column;align-items:center">` +
+    `<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(52,67,43,.25)">` +
+    `<svg width="20" height="20" viewBox="0 0 24 24" fill="${color}"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>` +
+    `</span><span style="margin-top:4px;background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:#34432b;box-shadow:0 4px 16px rgba(52,67,43,.15);white-space:nowrap">${label}</span></div>`
   );
 }
 
 const CAR =
-  `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">` +
-  `<circle cx="17" cy="17" r="15" fill="#fff" stroke="#34432b" stroke-width="2.5"/>` +
-  `<text x="17" y="23" text-anchor="middle" font-size="15">🚗</text></svg>`;
+  `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;border:2.5px solid #34432b;font-size:17px;line-height:1">🚗</span>`;
 
-function ago(recorded_at: string): string {
-  const s = Math.max(0, Math.round((Date.now() - new Date(recorded_at).getTime()) / 1000));
-  return s < 2 ? "live" : `${s} dtk lalu`;
-}
+const RECENTER =
+  `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4b5c36" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="#4b5c36"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`;
 
 export default function TripMap({ tripId, origin, originLabel, destination, destinationLabel, isDriver, onEnded }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -47,47 +44,55 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
   const watchRef = useRef<number | null>(null);
   const lastPostRef = useRef(0);
   const endedRef = useRef(false);
-  const [follow, setFollow] = useState(true);
   const [driver, setDriver] = useState<{ lat: number; lng: number; accuracy_m: number | null; recorded_at: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  // Inisialisasi peta + titik statis (sekali).
+  // Peta + titik statis (sekali).
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const L = (await import("leaflet")).default;
       if (cancelled || !boxRef.current || mapRef.current) return;
-      const map = L.map(boxRef.current, { zoomControl: true }).setView([origin.lat, origin.lng], 13);
+      const map = L.map(boxRef.current, { zoomControl: false, attributionControl: false }).setView(
+        [origin.lat, origin.lng],
+        13,
+      );
       mapRef.current = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(map);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      const pts: [number, number][] = [
+        [origin.lat, origin.lng],
+        [destination.lat, destination.lng],
+      ];
+      // Garis rute (model garis lurus backend).
+      L.polyline(pts, { color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(map);
+      L.polyline(pts, { color: "#34432b", weight: 4 }).addTo(map);
+      const add = (p: LatLng, color: string, label: string) => {
+        L.marker([p.lat, p.lng], {
+          icon: L.divIcon({ html: pin(color, label), className: "", iconSize: [30, 62], iconAnchor: [15, 30] }),
+          interactive: false,
+        }).addTo(map);
+        pts.push([p.lat, p.lng]);
+      };
       try {
         const data = await getTripMap(tripId);
         if (cancelled) return;
-        const pts: [number, number][] = [];
-        const add = (p: LatLng, color: string, label: string) => {
-          L.marker([p.lat, p.lng], { icon: L.divIcon({ html: pin(color, label), className: "", iconSize: [28, 52], iconAnchor: [14, 38] }) }).addTo(map);
-          pts.push([p.lat, p.lng]);
-        };
         add(data.origin, "#4b5c36", originLabel ?? "Asal");
         add(data.destination, "#a63a1f", destinationLabel ?? "Tujuan");
         for (const p of data.pickups) {
           if (p.location) add(p.location, "#2b6cb0", p.requester_name);
         }
-        if (pts.length > 1) map.fitBounds(L.latLngBounds(pts).pad(0.2));
       } catch {
         if (cancelled) return;
-        L.marker([origin.lat, origin.lng]).addTo(map);
-        L.marker([destination.lat, destination.lng]).addTo(map);
-        map.fitBounds(L.latLngBounds([[origin.lat, origin.lng], [destination.lat, destination.lng]]).pad(0.2));
+        add(origin, "#4b5c36", originLabel ?? "Asal");
+        add(destination, "#a63a1f", destinationLabel ?? "Tujuan");
       }
+      map.fitBounds(L.latLngBounds(pts).pad(0.2));
     })();
     return () => {
       cancelled = true;
     };
-  }, [tripId, origin.lat, origin.lng, originLabel, destination.lat, destination.lng, destinationLabel]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripId]);
 
   // Posisi live driver (500 ms) + status trip (2 dtk).
   useEffect(() => {
@@ -96,16 +101,11 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
         const live = await getLiveLocations(tripId);
         setDriver(live.driver);
         setErr(null);
-        if (live.driver && follow && mapRef.current) {
-          mapRef.current.panTo([live.driver.lat, live.driver.lng], { animate: true });
-        }
       } catch (e) {
         const err = toApiError(e);
-        if (err.status === 409 || err.status === 403 || err.status === 404) {
-          if (!endedRef.current) {
-            endedRef.current = true;
-            onEnded();
-          }
+        if ([403, 404, 409].includes(err.status) && !endedRef.current) {
+          endedRef.current = true;
+          onEnded();
         } else {
           setErr("Peta belum bisa dimuat.");
         }
@@ -126,9 +126,9 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
       window.clearInterval(loc);
       window.clearInterval(st);
     };
-  }, [tripId, follow, onEnded]);
+  }, [tripId, onEnded]);
 
-  // Berbagi lokasi (driver, otomatis dan wajib selama ongoing).
+  // Berbagi lokasi (driver, otomatis selama ongoing).
   useEffect(() => {
     if (!isDriver || !("geolocation" in navigator)) {
       if (!("geolocation" in navigator)) setErr("Perangkat tidak mendukung GPS.");
@@ -153,7 +153,7 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
     };
   }, [isDriver, tripId]);
 
-  // Marker driver.
+  // Marker driver + ikuti.
   useEffect(() => {
     (async () => {
       if (!driver || !mapRef.current) return;
@@ -165,6 +165,7 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
           icon: L.divIcon({ html: CAR, className: "", iconSize: [34, 34], iconAnchor: [17, 17] }),
         }).addTo(mapRef.current);
       }
+      mapRef.current.panTo([driver.lat, driver.lng], { animate: true });
     })();
   }, [driver]);
 
@@ -174,22 +175,91 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
     mapRef.current = null;
   }, []);
 
+  const recenter = async () => {
+    const L = (await import("leaflet")).default;
+    if (!mapRef.current) return;
+    if (driver) mapRef.current.flyTo([driver.lat, driver.lng], 15, { duration: 0.8 });
+    else mapRef.current.flyTo([origin.lat, origin.lng], 14, { duration: 0.8 });
+  };
+
+  const distKm = driver ? haversineKm(driver, origin) : null;
+
+  const ago = (recorded_at: string) => {
+    const s = Math.max(0, Math.round((Date.now() - new Date(recorded_at).getTime()) / 1000));
+    return s < 2 ? "live" : `${s} dtk lalu`;
+  };
+
   return (
-    <section className="card stack" aria-label="Peta live">
-      <h2>Peta live</h2>
-      <div ref={boxRef} style={{ height: 280, borderRadius: "1rem", overflow: "hidden" }} />
-      <p className="muted">
-        {isDriver
-          ? "Berbagi lokasi."
-          : driver
-            ? `Driver • ${ago(driver.recorded_at)}`
-            : "Menunggu driver…"}
-      </p>
-      <div className="actions inline">
-        <label className="muted">
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Ikuti driver
-        </label>
+    <section aria-label="Peta live" style={{ display: "grid", gap: 16 }}>
+      <div style={{ position: "relative", height: 272, borderRadius: 24, overflow: "hidden", background: "#e6ecdd" }}>
+        <div ref={boxRef} style={{ height: "100%" }} />
+        <button
+          type="button"
+          onClick={recenter}
+          aria-label="Pusatkan peta"
+          style={{
+            position: "absolute",
+            right: 12,
+            bottom: 12,
+            width: 44,
+            height: 44,
+            borderRadius: 14,
+            background: "#f7fbf2",
+            border: "1px solid #d1dfc2",
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            boxShadow: "0 4px 16px rgba(52,67,43,.15)",
+          }}
+          dangerouslySetInnerHTML={{ __html: RECENTER }}
+        />
+        <p
+          style={{
+            position: "absolute",
+            left: 12,
+            bottom: 12,
+            margin: 0,
+            background: "#f7fbf2",
+            borderRadius: 6,
+            padding: "5px 8px",
+            fontSize: 12,
+            color: "#728156",
+          }}
+        >
+          {driver ? `Peta live • ${ago(driver.recorded_at)}` : "Menunggu driver…"}
+        </p>
       </div>
+
+      <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+        <div style={{ flex: 1 }}>
+          <p style={{ margin: 0, fontSize: 23, fontWeight: 700, color: "#34432b" }}>
+            {isDriver ? "Bagikan lokasimu" : "Mobil akan datang"}
+          </p>
+          <p style={{ margin: "6px 0 0", fontSize: 13, color: "#66735d" }}>
+            {isDriver ? "Tetap buka halaman ini selama perjalanan." : "Temui drivermu di titik jemput."}
+          </p>
+        </div>
+        {!isDriver ? (
+          <div
+            style={{
+              background: "#e7f0dc",
+              borderRadius: 14,
+              width: 94,
+              height: 64,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <p style={{ margin: 0, fontSize: 26, fontWeight: 700, color: "#34432b" }}>
+              {distKm === null ? "–" : formatDistance(distKm)}
+            </p>
+            <p style={{ margin: 0, fontSize: 11, color: "#728156" }}>lagi</p>
+          </div>
+        ) : null}
+      </div>
+
       {err ? <p className="form-status error">{err}</p> : null}
     </section>
   );
