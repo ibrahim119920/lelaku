@@ -47,7 +47,6 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
   const watchRef = useRef<number | null>(null);
   const lastPostRef = useRef(0);
   const endedRef = useRef(false);
-  const [sharing, setSharing] = useState(false);
   const [follow, setFollow] = useState(true);
   const [driver, setDriver] = useState<{ lat: number; lng: number; accuracy_m: number | null; recorded_at: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -129,10 +128,10 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
     };
   }, [tripId, follow, onEnded]);
 
-  // Berbagi lokasi (driver saja).
+  // Berbagi lokasi (driver, otomatis dan wajib selama ongoing).
   useEffect(() => {
-    if (!sharing || !("geolocation" in navigator)) {
-      if (!sharing) setErr(null);
+    if (!isDriver || !("geolocation" in navigator)) {
+      if (!("geolocation" in navigator)) setErr("Perangkat tidak mendukung GPS.");
       return;
     }
     const id = navigator.geolocation.watchPosition(
@@ -152,7 +151,7 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
       navigator.geolocation.clearWatch(id);
       watchRef.current = null;
     };
-  }, [sharing, tripId]);
+  }, [isDriver, tripId]);
 
   // Marker driver.
   useEffect(() => {
@@ -181,19 +180,12 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
       <div ref={boxRef} style={{ height: 280, borderRadius: "1rem", overflow: "hidden" }} />
       <p className="muted">
         {isDriver
-          ? sharing
-            ? "Berbagi lokasi."
-            : "Ketuk untuk berbagi lokasimu."
+          ? "Berbagi lokasi."
           : driver
             ? `Driver • ${ago(driver.recorded_at)}`
             : "Menunggu driver…"}
       </p>
       <div className="actions inline">
-        {isDriver ? (
-          <button className="button secondary" type="button" onClick={() => setSharing((v) => !v)}>
-            {sharing ? "Berhenti" : "Bagikan lokasiku"}
-          </button>
-        ) : null}
         <label className="muted">
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Ikuti driver
         </label>

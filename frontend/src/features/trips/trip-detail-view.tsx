@@ -175,8 +175,12 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
         />
       ) : null}
 
-      <h2 className="td-h">Informasi risiko</h2>
-      <RiskPanel tripId={tripId} />
+      {detail.driver.user_id !== currentUserId ? (
+        <>
+          <h2 className="td-h">Informasi risiko</h2>
+          <RiskPanel tripId={tripId} />
+        </>
+      ) : null}
 
       <div className="td-tip">
         Gunakan sabuk pengaman atau helm. Cocokkan nama driver dan pelat nomor sebelum naik.
