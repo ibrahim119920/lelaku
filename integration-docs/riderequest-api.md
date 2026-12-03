@@ -12,12 +12,15 @@ Objek **RideRequest**:
   "trip_id": "5f0c2a8e-6f7b-4c1e-9d55-0b6a4b1d2c3e",
   "requester_id": "a1b2c3d4-0000-4000-8000-000000000002",
   "pickup": "Gerbang utama UGM",
+  "pickup_location": { "lat": -7.7713, "lng": 110.3776 },
   "status": "pending",
   "created_at": "2026-09-24T10:15:00Z"
 }
 ```
 
 `status` salah satu dari `pending`, `accepted`, `rejected`, `cancelled`.
+
+`pickup_location` adalah koordinat titik jemput, atau `null` untuk request yang hanya berisi teks (termasuk semua request lama). Field ini juga muncul di `GET /trips/{trip_id}/requests` dan `GET /trips/me/requests`.
 
 ---
 
@@ -28,10 +31,22 @@ Passenger mengajukan permintaan bergabung (FR-10).
 **Body:**
 
 ```json
-{ "pickup": "Gerbang utama UGM" }
+{
+  "pickup": "Gerbang utama UGM",
+  "pickup_location": { "lat": -7.7713, "lng": 110.3776 }
+}
 ```
 
-`pickup` wajib, string 1–255 karakter (alamat bebas atau `"lat,lng"`).
+Minimal salah satu dari dua field berikut wajib ada:
+
+| Field | Keterangan |
+| --- | --- |
+| `pickup` | Teks alamat atau nama tempat, 1–255 karakter |
+| `pickup_location` | Koordinat `{ lat, lng }` dari GPS atau pin di peta (`lat` −90..90, `lng` −180..180) |
+
+- Hanya `pickup_location` dikirim: backend mengisi `pickup` otomatis dengan `"lat,lng"` (5 desimal), mis. `"-7.77130,110.37760"`.
+- Hanya `pickup` dikirim: request tetap valid, `pickup_location` bernilai `null`, dan tidak muncul sebagai pin di peta.
+- Disarankan mengirim **keduanya**: alamat hasil reverse geocoding di `pickup` supaya driver membaca nama jalan, dan koordinat di `pickup_location` supaya titiknya bisa digambar. Untuk mendapatkan titik yang disarankan dari lokasi saat ini, lihat [map-api.md](map-api.md).
 
 **Response 201:** objek RideRequest dengan `status: "pending"`.
 
@@ -42,7 +57,7 @@ Passenger mengajukan permintaan bergabung (FR-10).
 | 403 | User adalah driver trip ini |
 | 404 | Trip tidak ditemukan |
 | 409 | Trip tidak berstatus `published`, kursi sudah penuh, atau user sudah punya request `pending`/`accepted` di trip ini. Request baru boleh diajukan lagi kalau request sebelumnya `rejected` atau `cancelled` |
-| 422 | `pickup` kosong atau lebih dari 255 karakter |
+| 422 | `pickup` dan `pickup_location` sama-sama tidak ada, `pickup` kosong atau lebih dari 255 karakter, atau koordinat di luar rentang / hanya salah satu dari `lat` dan `lng` |
 
 ---
 
