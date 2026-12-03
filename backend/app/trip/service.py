@@ -82,8 +82,10 @@ async def create_trip(session: AsyncSession, user_id: uuid.UUID, data: TripCreat
         vehicle_id=vehicle.vehicle_id,
         origin_lat=data.origin.lat,
         origin_lng=data.origin.lng,
+        origin_label=data.origin_label,
         destination_lat=data.destination.lat,
         destination_lng=data.destination.lng,
+        destination_label=data.destination_label,
         departure_time=data.departure_time,
         available_seats=data.available_seats,
         status=TripStatus.published,
@@ -224,7 +226,15 @@ async def list_my_joined_trips(session: AsyncSession, user_id: uuid.UUID) -> lis
 
 
 # Field yang menyangkut kesepakatan dengan penumpang; dikunci setelah ada penumpang diterima.
-_LOCKED_AFTER_ACCEPT = {"vehicle_id", "origin", "destination", "departure_time", "cost_per_seat"}
+_LOCKED_AFTER_ACCEPT = {
+    "vehicle_id",
+    "origin",
+    "destination",
+    "origin_label",
+    "destination_label",
+    "departure_time",
+    "cost_per_seat",
+}
 
 
 async def update_trip(session: AsyncSession, user_id: uuid.UUID, trip_id: uuid.UUID, data: TripUpdate) -> TripOut:
@@ -261,8 +271,15 @@ async def update_trip(session: AsyncSession, user_id: uuid.UUID, trip_id: uuid.U
         trip.vehicle_id = vehicle.vehicle_id
     if data.origin is not None:
         trip.origin_lat, trip.origin_lng = data.origin.lat, data.origin.lng
+        # Label ikut diganti: label lama bisa menunjuk lokasi yang sudah tidak berlaku.
+        trip.origin_label = data.origin_label
+    elif data.origin_label is not None:
+        trip.origin_label = data.origin_label
     if data.destination is not None:
         trip.destination_lat, trip.destination_lng = data.destination.lat, data.destination.lng
+        trip.destination_label = data.destination_label
+    elif data.destination_label is not None:
+        trip.destination_label = data.destination_label
     if data.departure_time is not None:
         trip.departure_time = data.departure_time
     if data.cost_per_seat is not None:
@@ -311,7 +328,16 @@ async def create_ride_request(
     if await repo.get_active_request(session, trip_id, user_id) is not None:
         raise ConflictError("Kamu sudah punya request yang masih pending atau sudah diterima di trip ini.")
 
-    ride_request = RideRequest(trip_id=trip_id, requester_id=user_id, pickup=data.pickup)
+    location = data.pickup_location
+    # Tanpa teks, pakai koordinat sebagai teks supaya kolom pickup tetap terisi dan bisa dibaca driver.
+    pickup_text = data.pickup if data.pickup is not None else f"{location.lat:.5f},{location.lng:.5f}"
+    ride_request = RideRequest(
+        trip_id=trip_id,
+        requester_id=user_id,
+        pickup=pickup_text,
+        pickup_lat=location.lat if location else None,
+        pickup_lng=location.lng if location else None,
+    )
     repo.add(session, ride_request)
     try:
         await session.commit()

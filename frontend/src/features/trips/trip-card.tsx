@@ -4,7 +4,16 @@ import { StatusBadge } from "@/components/ui/error-notice";
 import { TRIP_STATUS_LABEL, formatDateTime, formatRupiah } from "@/lib/format";
 import type { LatLng, Trip } from "@/lib/api/types";
 
-export function LocationLink({ label, point }: { label: string; point: LatLng }) {
+export function LocationLink({
+  label,
+  name,
+  point,
+}: {
+  label: string;
+  /** Nama tempat hasil geocoding; fallback ke label generik bila trip lama belum punya nama. */
+  name?: string | null;
+  point: LatLng;
+}) {
   const { lat, lng } = point;
   return (
     <a
@@ -13,7 +22,7 @@ export function LocationLink({ label, point }: { label: string; point: LatLng })
       target="_blank"
       rel="noreferrer"
     >
-      {label} ({lat.toFixed(4)}, {lng.toFixed(4)})
+      {name ?? label} ({lat.toFixed(4)}, {lng.toFixed(4)})
     </a>
   );
 }
@@ -26,8 +35,8 @@ export function TripCard({ trip, extra }: { trip: Trip; extra?: React.ReactNode 
         <StatusBadge label={TRIP_STATUS_LABEL[trip.status]} tone={trip.status} />
       </div>
       <div className="trip-route">
-        <LocationLink label="Asal" point={trip.origin} />
-        <LocationLink label="Tujuan" point={trip.destination} />
+        <LocationLink label="Asal" name={trip.origin_label} point={trip.origin} />
+        <LocationLink label="Tujuan" name={trip.destination_label} point={trip.destination} />
       </div>
       <p className="trip-meta">
         <span>{trip.available_seats} kursi tersedia</span>

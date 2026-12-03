@@ -155,8 +155,8 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
       ) : null}
 
       <section className="td-route">
-        <LocationLink label="Titik jemput" point={detail.origin} />
-        <LocationLink label="Tujuan" point={detail.destination} />
+        <LocationLink label="Titik jemput" name={detail.origin_label} point={detail.origin} />
+        <LocationLink label="Tujuan" name={detail.destination_label} point={detail.destination} />
         <p className="td-sub">Berangkat: {formatDateTime(detail.departure_time)}</p>
       </section>
 
@@ -262,8 +262,10 @@ function EditTripForm({
       const destination = text("destination") ? await geocode(text("destination")) : null;
       const changes = buildTripChanges(trip, {
         vehicle_id: text("vehicle_id") || undefined,
-        origin,
-        destination,
+        origin: origin ? { lat: origin.lat, lng: origin.lng } : null,
+        destination: destination ? { lat: destination.lat, lng: destination.lng } : null,
+        origin_label: origin?.label,
+        destination_label: destination?.label,
         departure: text("departure") || undefined,
         available_seats: Number(form.get("available_seats")),
         cost_per_seat: form.has("cost_per_seat") ? Number(form.get("cost_per_seat")) : undefined,

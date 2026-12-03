@@ -5,6 +5,8 @@ export type TripChanges = Partial<{
   vehicle_id: string;
   origin: LatLng;
   destination: LatLng;
+  origin_label: string | null;
+  destination_label: string | null;
   departure_time: string;
   available_seats: number;
   cost_per_seat: number;
@@ -14,6 +16,8 @@ export type TripEditValues = {
   vehicle_id?: string;
   origin?: LatLng | null;
   destination?: LatLng | null;
+  origin_label?: string | null;
+  destination_label?: string | null;
   /** Nilai input datetime-local (waktu lokal browser, tanpa zona). */
   departure?: string;
   available_seats?: number;
@@ -37,9 +41,22 @@ function samePoint(a: LatLng, b: LatLng): boolean {
 export function buildTripChanges(trip: Trip, values: TripEditValues): TripChanges {
   const changes: TripChanges = {};
   if (values.vehicle_id && values.vehicle_id !== trip.vehicle_id) changes.vehicle_id = values.vehicle_id;
-  if (values.origin && !samePoint(values.origin, trip.origin)) changes.origin = values.origin;
-  if (values.destination && !samePoint(values.destination, trip.destination)) {
-    changes.destination = values.destination;
+  if (values.origin) {
+    const labelChanged =
+      values.origin_label !== undefined && (values.origin_label ?? null) !== (trip.origin_label ?? null);
+    if (!samePoint(values.origin, trip.origin) || labelChanged) {
+      changes.origin = { lat: values.origin.lat, lng: values.origin.lng };
+      if (values.origin_label !== undefined) changes.origin_label = values.origin_label;
+    }
+  }
+  if (values.destination) {
+    const labelChanged =
+      values.destination_label !== undefined &&
+      (values.destination_label ?? null) !== (trip.destination_label ?? null);
+    if (!samePoint(values.destination, trip.destination) || labelChanged) {
+      changes.destination = { lat: values.destination.lat, lng: values.destination.lng };
+      if (values.destination_label !== undefined) changes.destination_label = values.destination_label;
+    }
   }
   if (values.departure && values.departure !== toDateTimeLocal(trip.departure_time)) {
     changes.departure_time = new Date(values.departure).toISOString();
