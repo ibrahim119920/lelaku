@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { ErrorNotice } from "@/components/ui/error-notice";
-import Icon, { type IconName } from "@/components/ui/icon";
+import Icon from "@/components/ui/icon";
+import SkeletonList from "@/components/ui/skeleton-list";
+import StateMessage from "@/components/ui/state-message";
 import { TripCard } from "@/features/trips/trip-card";
 import { geocode } from "@/lib/api/geocode";
 import type { Trip } from "@/lib/api/types";
@@ -14,29 +16,30 @@ import { useApi } from "@/lib/api/use-api";
 const DEFAULT_PATH = "/trips?limit=50";
 const RECENT_KEY = "lelaku_recent_destinations";
 const RECENT_MAX = 5;
+const HINT = "Cari nama tempat, gedung, atau alamat tujuan.";
 
-// STATIS: belum ada fitur "lokasi tersimpan". Ini hanya pintasan contoh;
-// diketuk -> mengisi tujuan lalu mencari lewat geocoding yang sama.
-const SHORTCUTS: { icon: IconName; title: string; subtitle: string; query: string }[] = [
-  { icon: "home", title: "Home", subtitle: "Mlati, Sleman", query: "Mlati, Sleman" },
-  {
-    icon: "school",
-    title: "Campus",
-    subtitle: "UGM, Bulaksumur",
-    query: "Universitas Gadjah Mada, Bulaksumur, Yogyakarta",
-  },
-  {
-    icon: "pin",
-    title: "Plaza Ambarrukmo",
-    subtitle: "Jl. Laksda Adisucipto",
-    query: "Plaza Ambarrukmo, Yogyakarta",
-  },
-];
+// DUGAAN: pesan error geocode untuk "tidak ketemu" memuat salah satu frasa ini.
+// Kalau pesan di geocode.ts berbeda, sesuaikan regex ini.
+const NOT_FOUND = /tidak ditemukan|belum ditemukan|tidak ada hasil|not found/i;
 
-function readRecent(): string[] {
+type RecentStatus = "loading" | "ready" | "error";
+type Failure = {
+  stage: "origin" | "destination";
+  kind: "notfound" | "network";
+  query: string;
+};
+
+// null = penyimpanan browser tidak bisa diakses
+function readRecent(): string[] | null {
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(RECENT_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    raw = window.localStorage.getItem(RECENT_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed)
       ? parsed.filter((item): item is string => typeof item === "string").slice(0, RECENT_MAX)
       : [];
@@ -55,56 +58,34 @@ function writeRecent(items: string[]) {
 
 export default function TripsView() {
   const [path, setPath] = useState(DEFAULT_PATH);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
-  const { data, error, loading } = useApi<Trip[]>(path);
+  const { data, error, loading, reload } = useApi<Trip[]>(path);
 
-  // State khusus tampilan (tidak mengubah logika pencarian)
   const formRef = useRef<HTMLFormElement>(null);
+  const destRef = useRef<HTMLInputElement>(null);
+
   const [destination, setDestination] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  const [recentStatus, setRecentStatus] = useState<RecentStatus>("loading");
 
-  useEffect(() => {
-    setRecent(readRecent());
-  }, []);
+  const [searched, setSearched] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [formError, setFormError] = useState("");
+  const [failure, setFailure] = useState<Failure | null>(null);
 
-  async function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const origin = String(form.get("origin") ?? "").trim();
-    const destination = String(form.get("destination") ?? "").trim();
-    const date = String(form.get("date") ?? "");
-    const time = String(form.get("time") ?? "");
-
-    if (time && !date) {
-      setSearchError("Isi tanggal kalau ingin memfilter jam.");
+  const loadRecent = useCallback(() => {
+    const items = readRecent();
+    if (items === null) {
+      setRecentStatus("error");
       return;
     }
+    setRecent(items);
+    setRecentStatus("ready");
+  }, []);
 
-    setSearching(true);
-    setSearchError("");
-    try {
-      const params = new URLSearchParams({ limit: "50" });
-      // Geocoding berurutan (bukan paralel) agar patuh batas 1 request/detik Nominatim.
-      if (origin) {
-        const point = await geocode(origin);
-        params.set("origin_lat", String(point.lat));
-        params.set("origin_lng", String(point.lng));
-      }
-      if (destination) {
-        const point = await geocode(destination);
-        params.set("destination_lat", String(point.lat));
-        params.set("destination_lng", String(point.lng));
-      }
-      if (date) params.set("date", date);
-      if (date && time) params.set("time", time);
-      setPath(`/trips?${params}`);
-    } catch (err) {
-      setSearchError(err instanceof Error ? err.message : "Pencarian gagal.");
-    } finally {
-      setSearching(false);
-    }
-  }
+  useEffect(() => {
+    loadRecent();
+  }, [loadRecent]);
 
   function rememberDestination(query: string) {
     const next = [query, ...recent.filter((item) => item.toLowerCase() !== query.toLowerCase())].slice(
@@ -115,10 +96,52 @@ export default function TripsView() {
     writeRecent(next);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const query = String(new FormData(event.currentTarget).get("destination") ?? "").trim();
-    if (query) rememberDestination(query);
-    return handleSearch(event);
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const origin = String(form.get("origin") ?? "").trim();
+    const destinationText = String(form.get("destination") ?? "").trim();
+    const date = String(form.get("date") ?? "");
+    const time = String(form.get("time") ?? "");
+
+    if (time && !date) {
+      setFormError("Isi tanggal kalau ingin memfilter jam.");
+      return;
+    }
+
+    setFormError("");
+    setFailure(null);
+    setSubmittedQuery(destinationText);
+    setSearched(true);
+    setSearching(true);
+
+    let stage: Failure["stage"] = "origin";
+    let query = origin;
+    try {
+      const params = new URLSearchParams({ limit: "50" });
+      // Geocoding berurutan (bukan paralel) agar patuh batas 1 request/detik Nominatim.
+      if (origin) {
+        const point = await geocode(origin);
+        params.set("origin_lat", String(point.lat));
+        params.set("origin_lng", String(point.lng));
+      }
+      if (destinationText) {
+        stage = "destination";
+        query = destinationText;
+        const point = await geocode(destinationText);
+        params.set("destination_lat", String(point.lat));
+        params.set("destination_lng", String(point.lng));
+        rememberDestination(destinationText);
+      }
+      if (date) params.set("date", date);
+      if (date && time) params.set("time", time);
+      setPath(`/trips?${params}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setFailure({ stage, kind: NOT_FOUND.test(message) ? "notfound" : "network", query });
+    } finally {
+      setSearching(false);
+    }
   }
 
   function searchFor(query: string) {
@@ -132,14 +155,234 @@ export default function TripsView() {
     writeRecent([]);
   }
 
+  function leaveResults() {
+    setSearched(false);
+    setFailure(null);
+    setFormError("");
+    setSubmittedQuery("");
+    setDestination("");
+    setPath(DEFAULT_PATH);
+  }
+
+  function changeKeyword() {
+    destRef.current?.focus();
+    destRef.current?.select();
+  }
+
+  function retrySearch() {
+    if (failure) formRef.current?.requestSubmit(); // gagal saat mencari lokasi
+    else reload(); // gagal saat memuat perjalanan
+  }
+
+  const label = submittedQuery ? `“${submittedQuery}”` : "perjalanan";
+
+  function renderRecent() {
+    if (recentStatus === "loading") {
+      return (
+        <>
+          <div className="list-head">
+            <h2>Pencarian terakhir</h2>
+          </div>
+          <div role="status" aria-label="Memuat riwayat pencarian">
+            <SkeletonList rows={3} />
+          </div>
+        </>
+      );
+    }
+
+    if (recentStatus === "error") {
+      return (
+        <StateMessage
+          tone="error"
+          icon="alert"
+          title="Lokasi belum bisa dimuat"
+          description="Riwayat pencarian gagal dimuat karena penyimpanan browser tidak bisa diakses. Coba lagi."
+          action={
+            <button type="button" className="button" onClick={loadRecent}>
+              Coba lagi
+            </button>
+          }
+          note="Kamu tetap bisa mencari tujuan di atas."
+        />
+      );
+    }
+
+    if (recent.length === 0) {
+      return (
+        <StateMessage
+          icon="map"
+          title="Perjalananmu dimulai di sini"
+          description="Belum ada lokasi tersimpan atau riwayat pencarian. Cari tujuan pertamamu di atas, atau tentukan titik lewat peta."
+          action={
+            <button type="button" className="button" disabled>
+              Pilih lewat peta
+            </button>
+          }
+          note="Fitur peta segera hadir."
+        />
+      );
+    }
+
+    return (
+      <>
+        <div className="list-head">
+          <h2>Pencarian terakhir</h2>
+          <button type="button" className="text-button" onClick={clearRecent}>
+            Hapus
+          </button>
+        </div>
+        <ul className="place-card">
+          {recent.map((item) => (
+            <li key={item}>
+              <button
+                type="button"
+                className="place-row"
+                onClick={() => searchFor(item)}
+                disabled={searching}
+              >
+                <span className="place-icon">
+                  <Icon name="history" />
+                </span>
+                <span className="place-text">
+                  <strong>{item}</strong>
+                </span>
+                <Icon name="chevronRight" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
+  function renderResults() {
+    if (searching || (loading && !failure)) {
+      return (
+        <>
+          <div className="results-head">
+            <h2>Mencari {label}…</h2>
+            <p>Tunggu sebentar, hasil pencarian sedang dimuat.</p>
+          </div>
+          <div role="status" aria-label="Memuat hasil pencarian">
+            <SkeletonList rows={5} />
+          </div>
+        </>
+      );
+    }
+
+    if (failure?.kind === "notfound") {
+      const what = failure.stage === "destination" ? "Tujuan" : "Asal";
+      return (
+        <>
+          <div className="results-head">
+            <h2>Hasil pencarian</h2>
+            <p>0 lokasi ditemukan</p>
+          </div>
+          <StateMessage
+            icon="search"
+            title={`${what} belum ditemukan`}
+            description={
+              <>
+                Tidak ada hasil untuk “{failure.query}”.
+                <br />
+                Coba nama tempat atau alamat lain.
+              </>
+            }
+            action={
+              <button type="button" className="button" onClick={changeKeyword}>
+                Ubah kata kunci
+              </button>
+            }
+          />
+        </>
+      );
+    }
+
+    if (failure || error) {
+      return (
+        <>
+          <div className="results-head">
+            <h2>Hasil pencarian</h2>
+            <p>Pencarian untuk {label}</p>
+          </div>
+          <StateMessage
+            tone="error"
+            icon="alert"
+            title="Pencarian terputus"
+            description={
+              <>
+                Hasil untuk {label} belum bisa dimuat.
+                <br />
+                Periksa koneksi internetmu,
+                <br />
+                lalu coba cari kembali.
+              </>
+            }
+            action={
+              <button type="button" className="button" onClick={retrySearch}>
+                Coba lagi
+              </button>
+            }
+            note="Kata kuncimu tetap tersimpan di atas."
+          />
+        </>
+      );
+    }
+
+    if (data && data.length === 0) {
+      return (
+        <>
+          <div className="results-head">
+            <h2>Hasil pencarian</h2>
+            <p>0 perjalanan ditemukan</p>
+          </div>
+          <StateMessage
+            icon="search"
+            title="Belum ada perjalanan"
+            description={<>Tidak ada perjalanan yang cocok dengan pencarianmu. Coba ubah tujuan atau waktu.</>}
+            action={
+              <button type="button" className="button" onClick={changeKeyword}>
+                Ubah kata kunci
+              </button>
+            }
+          />
+        </>
+      );
+    }
+
+    return (
+      <>
+        <div className="results-head">
+          <h2>Hasil pencarian</h2>
+          <p>{data?.length ?? 0} perjalanan ditemukan</p>
+        </div>
+        {data?.map((trip) => <TripCard key={trip.trip_id} trip={trip} />)}
+      </>
+    );
+  }
+
+  const showAvailable =
+    path === DEFAULT_PATH && !loading && !error && Boolean(data) && (data?.length ?? 0) > 0;
+
   return (
     <main className="search-page">
       <section className="search-top">
         <div className="search-heading">
-          <Link className="icon-button" href="/" aria-label="Kembali ke beranda">
-            <Icon name="back" />
-          </Link>
-          <h1>Cari Tujuan</h1>
+          {searched ? (
+            <button
+              type="button"
+              className="icon-button"
+              onClick={leaveResults}
+              aria-label="Kembali ke pencarian"
+            >
+              <Icon name="back" />
+            </button>
+          ) : (
+            <Link className="icon-button" href="/" aria-label="Kembali ke beranda">
+              <Icon name="back" />
+            </Link>
+          )}
+          <h1>{searched ? "Hasil Pencarian" : "Cari Tujuan"}</h1>
         </div>
 
         <form ref={formRef} className="search-form-v2" onSubmit={handleSubmit}>
@@ -155,9 +398,10 @@ export default function TripsView() {
             />
           </label>
 
-          <label className="dest-field">
+          <div className="dest-field">
             <Icon name="search" />
             <input
+              ref={destRef}
               name="destination"
               type="text"
               placeholder="Mau pergi ke mana?"
@@ -167,7 +411,20 @@ export default function TripsView() {
               value={destination}
               onChange={(event) => setDestination(event.target.value)}
             />
-          </label>
+            {destination ? (
+              <button
+                type="button"
+                className="clear-button"
+                aria-label="Hapus kata kunci"
+                onClick={() => {
+                  setDestination("");
+                  destRef.current?.focus();
+                }}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            ) : null}
+          </div>
 
           {/* STATIS: belum ada fitur pilih lewat peta */}
           <p className="map-pick">
@@ -190,7 +447,7 @@ export default function TripsView() {
             </div>
           </details>
 
-          {searchError ? <ErrorNotice error={searchError} /> : null}
+          {formError ? <ErrorNotice error={formError} /> : null}
 
           <button className="button" type="submit" disabled={searching} aria-busy={searching}>
             {searching ? "Mencari lokasi…" : "Cari perjalanan"}
@@ -199,81 +456,20 @@ export default function TripsView() {
       </section>
 
       <section className="search-body">
-        <div className="list-head">
-          <h2>Lokasi tersimpan</h2>
-          <span className="soon-tag">Contoh</span>
-        </div>
-        <ul className="place-card">
-          {SHORTCUTS.map((place) => (
-            <li key={place.title}>
-              <button
-                type="button"
-                className="place-row"
-                onClick={() => searchFor(place.query)}
-                disabled={searching}
-              >
-                <span className="place-icon">
-                  <Icon name={place.icon} />
-                </span>
-                <span className="place-text">
-                  <strong>{place.title}</strong>
-                  <small>{place.subtitle}</small>
-                </span>
-                <Icon name="chevronRight" />
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {recent.length > 0 ? (
+        {searched ? (
+          renderResults()
+        ) : (
           <>
-            <div className="list-head">
-              <h2>Pencarian terakhir</h2>
-              <button type="button" className="text-button" onClick={clearRecent}>
-                Hapus
-              </button>
-            </div>
-            <ul className="place-card">
-              {recent.map((item) => (
-                <li key={item}>
-                  <button
-                    type="button"
-                    className="place-row"
-                    onClick={() => searchFor(item)}
-                    disabled={searching}
-                  >
-                    <span className="place-icon">
-                      <Icon name="history" />
-                    </span>
-                    <span className="place-text">
-                      <strong>{item}</strong>
-                    </span>
-                    <Icon name="chevronRight" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {renderRecent()}
+            {showAvailable ? (
+              <>
+                <h2 className="results-title">Perjalanan tersedia</h2>
+                {data?.map((trip) => <TripCard key={trip.trip_id} trip={trip} />)}
+              </>
+            ) : null}
           </>
-        ) : null}
-
-        <p className="search-hint">Cari nama tempat, gedung, atau alamat tujuan.</p>
-
-        <h2 className="results-title">
-          {path === DEFAULT_PATH ? "Perjalanan tersedia" : "Hasil pencarian"}
-        </h2>
-        {loading ? (
-          <p className="muted" role="status">
-            Memuat perjalanan…
-          </p>
-        ) : null}
-        {error ? <ErrorNotice error={error} /> : null}
-        {data && data.length === 0 ? (
-          <div className="result-empty">
-            <h3>Belum ada perjalanan</h3>
-            <p>Tidak ada perjalanan yang cocok dengan pencarianmu.</p>
-          </div>
-        ) : null}
-        {data?.map((trip) => <TripCard key={trip.trip_id} trip={trip} />)}
+        )}
+        <p className="search-hint">{HINT}</p>
       </section>
     </main>
   );

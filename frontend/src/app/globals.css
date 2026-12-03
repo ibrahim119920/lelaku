@@ -1267,3 +1267,170 @@ body {
 .search-body {
   background: #f7fbf2;
 }
+
+/* ---- Radius tombol seragam 16px (sesuai Figma) ---- */
+:root {
+  --radius-button: 1rem;
+}
+
+.search-form-v2 .button {
+  border-radius: 1rem;
+  min-height: 3.25rem;
+  width: 100%;
+}
+
+button.icon-button {
+  border: 0;
+}
+
+/* ---- Cari Tujuan: layout, kolom hapus, kepala hasil ---- */
+.search-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.search-hint {
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+
+.dest-field .clear-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--green-600);
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+
+.results-head {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.results-head h2 {
+  color: var(--text-strong, #34432b);
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.results-head p {
+  color: var(--text-muted, #4b5c36);
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+/* ---- State: kosong / error ---- */
+.state-message {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  padding: 2.5rem 1rem 1rem;
+  text-align: center;
+  width: 100%;
+}
+
+.state-message-icon {
+  align-items: center;
+  background: var(--green-50);
+  border-radius: 1.5rem;
+  color: var(--green-600);
+  display: flex;
+  height: 4.5rem;
+  justify-content: center;
+  width: 4.5rem;
+}
+
+.state-message.error .state-message-icon {
+  background: #fde8e1;             /* ESTIMASI: ambil dari Figma */
+  color: #a63a1f;                  /* ESTIMASI */
+}
+
+.state-message h3 {
+  color: var(--text-strong, #34432b);
+  font-size: 1.25rem;
+  margin: 0.5rem 0 0;
+}
+
+.state-message p {
+  color: var(--text-muted, #4b5c36);
+  margin: 0;
+  max-width: 20rem;
+}
+
+.state-message .state-note {
+  font-size: 0.8125rem;
+}
+
+.state-message .button {
+  border-radius: 1rem;
+  margin-top: 0.75rem;
+  max-width: 20rem;
+  min-height: 3.25rem;
+  width: 100%;
+}
+
+.state-message .button:disabled {
+  cursor: not-allowed;
+}
+
+/* ---- State: loading (skeleton) ---- */
+.sk-card {
+  background: #fff;
+  border-radius: 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 1.25rem;
+}
+
+.sk-row {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.sk-icon {
+  background: #dde7d3;
+  border-radius: 0.875rem;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+}
+
+.sk-lines {
+  display: grid;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+.sk-line {
+  background: #dde7d3;
+  border-radius: 999px;
+  display: block;
+  height: 0.875rem;
+}
+
+.sk-line.thin {
+  background: #e8efe1;
+  height: 0.625rem;
+}
+
+.sk-icon,
+.sk-line {
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sk-pulse {
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-icon,
+  .sk-line {
+    animation: none;
+  }
+}
