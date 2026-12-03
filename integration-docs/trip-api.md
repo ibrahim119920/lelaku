@@ -11,6 +11,8 @@ Objek **Trip** yang dipakai di banyak response:
   "vehicle_id": "a1b2c3d4-0000-4000-8000-0000000000v1",
   "origin": { "lat": -7.7713, "lng": 110.3776 },
   "destination": { "lat": -7.7925, "lng": 110.3658 },
+  "origin_label": "Gerbang UGM, Sleman",
+  "destination_label": "Malioboro, Yogyakarta",
   "departure_time": "2026-10-01T00:30:00Z",
   "available_seats": 3,
   "status": "published",
@@ -34,6 +36,8 @@ Driver mempublikasikan trip baru (FR-11).
   "vehicle_id": "a1b2c3d4-0000-4000-8000-0000000000v1",
   "origin": { "lat": -7.7713, "lng": 110.3776 },
   "destination": { "lat": -7.7925, "lng": 110.3658 },
+  "origin_label": "Gerbang UGM, Sleman",
+  "destination_label": "Malioboro, Yogyakarta",
   "departure_time": "2026-10-01T07:30:00+07:00",
   "available_seats": 3,
   "cost_per_seat": 15000
@@ -41,6 +45,7 @@ Driver mempublikasikan trip baru (FR-11).
 ```
 
 - `departure_time` wajib menyertakan offset zona waktu dan harus di masa depan.
+- `origin_label` dan `destination_label` opsional (maks. 500 karakter). Isinya nama tempat hasil geocoding; koordinat tetap dipakai untuk matching.
 - `available_seats` minimal 1 dan tidak boleh melebihi `capacity` kendaraan.
 - `cost_per_seat` ≥ 0. `estimated_total_cost` dihitung server (`cost_per_seat × available_seats`).
 
@@ -53,7 +58,7 @@ Driver mempublikasikan trip baru (FR-11).
 | 400 | `available_seats` melebihi kapasitas kendaraan, atau `departure_time` tidak di masa depan |
 | 403 | User bukan driver terverifikasi (`verification_status` ≠ `verified`), atau kendaraan bukan miliknya |
 | 404 | `vehicle_id` tidak ditemukan |
-| 422 | Field kurang/tipe salah, lat/lng di luar rentang, `departure_time` tanpa offset |
+| 422 | Field kurang/tipe salah, lat/lng di luar rentang, label >500 karakter, `departure_time` tanpa offset |
 
 ---
 
@@ -215,6 +220,8 @@ Driver mengubah data trip miliknya selama trip masih `published` (LL-07). Semua 
   "vehicle_id": "a1b2c3d4-0000-4000-8000-0000000000v2",
   "origin": { "lat": -7.7713, "lng": 110.3776 },
   "destination": { "lat": -7.7925, "lng": 110.3658 },
+  "origin_label": "Gerbang UGM, Sleman",
+  "destination_label": "Malioboro, Yogyakarta",
   "departure_time": "2026-10-01T08:00:00+07:00",
   "available_seats": 2,
   "cost_per_seat": 12000
@@ -222,6 +229,7 @@ Driver mengubah data trip miliknya selama trip masih `published` (LL-07). Semua 
 ```
 
 - `available_seats` adalah **sisa** kursi yang masih bisa dipesan. Penumpang yang sudah diterima tidak dihitung di sini.
+- `origin_label` dan `destination_label` opsional (maks. 500 karakter). Bila `origin`/`destination` diubah tanpa label baru, label lama dikosongkan agar tidak menunjuk lokasi yang salah.
 - `available_seats` + jumlah penumpang aktif tidak boleh melebihi `capacity` kendaraan.
 - `available_seats` minimal 1 selama belum ada penumpang. Setelah ada penumpang, nilai `0` diizinkan untuk menutup pemesanan.
 - Setelah ada penumpang yang diterima, hanya `available_seats` yang bisa diubah. Rute, waktu, kendaraan, dan biaya dikunci karena sudah disepakati.
@@ -240,7 +248,7 @@ Untuk membatalkan trip, pakai `PATCH /trips/{trip_id}/status` dengan `cancelled`
 | 403 | User bukan driver pemilik trip, atau `vehicle_id` baru bukan miliknya |
 | 404 | Trip atau kendaraan tidak ditemukan |
 | 409 | Trip tidak berstatus `published`, atau mengubah field yang dikunci setelah ada penumpang |
-| 422 | Tipe salah, lat/lng di luar rentang, angka negatif, `departure_time` tanpa offset |
+| 422 | Tipe salah, lat/lng di luar rentang, label >500 karakter, `departure_time` tanpa offset |
 
 ---
 

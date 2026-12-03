@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 
+## [2026-12-03] Trip location labels: simpan nama asal dan tujuan
+
+**Jenis:** Fitur baru + migration
+**Deskripsi:** Menambahkan kolom nullable `origin_label` dan `destination_label` pada tabel `trips` (migration `0008`) agar nama tempat hasil geocoding tidak hilang setelah trip dibuat. `POST /trips`, `PATCH /trips/{trip_id}`, dan seluruh response Trip kini membawa kedua field tersebut; nilainya opsional, maksimal 500 karakter, dan di-trim. Jika koordinat rute diubah tanpa label baru, label lama dikosongkan agar tidak menunjuk lokasi yang salah. Label ikut dikunci setelah ada penumpang diterima. Dua test baru; seluruh 136 test backend lulus.
+**File yang terdampak:** backend/app/trip/models.py, backend/app/trip/schemas.py, backend/app/trip/service.py, backend/alembic/versions/0008_trip_location_labels.py, backend/tests/conftest.py, backend/tests/test_trips.py, backend/tests/test_trip_update.py, integration-docs/trip-api.md
+
 ## [2026-12-03] Integration Testing LL-15: test TC-10, seed E2E, dan runner server E2E
 
 **Jenis:** Test + tooling

@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 
+## [2026-12-03] Trip location labels: tampilkan nama asal dan tujuan
+
+**Jenis:** Fitur baru
+**Deskripsi:** Geocoding Nominatim kini mengembalikan `display_name` sebagai label. Form buat trip dan form ubah trip mengirim `origin_label`/`destination_label` bersama koordinat, sehingga nama tempat tersimpan dan ditampilkan di kartu trip, detail trip, serta daftar permintaan. Trip lama yang belum punya label tetap menampilkan fallback “Asal”/“Tujuan” beserta koordinat. Ditambahkan unit test untuk pengiriman label saat rute berubah; 23 unit test, lint, type-check, dan production build lulus.
+**File yang terdampak:** frontend/src/lib/api/types.ts, frontend/src/lib/api/geocode.ts, frontend/src/lib/trips.ts, frontend/src/features/trips/new-trip-view.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/features/trips/trip-card.tsx, frontend/src/features/join-requests/requests-view.tsx, frontend/tests/unit/vehicles-trips.test.ts
+
 ## [2026-12-03] Integration Testing LL-15: ESLint, Vitest terpisah, dan Playwright E2E
 
 **Jenis:** Test + tooling

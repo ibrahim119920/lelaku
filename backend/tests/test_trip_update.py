@@ -46,6 +46,38 @@ async def test_update_trip_fields(client):
     assert partial.json()["estimated_total_cost"] == 20000
 
 
+async def test_update_trip_location_labels(client):
+    driver, trip = await setup_trip(client)
+    url = f"/trips/{trip['trip_id']}"
+
+    resp = await client.patch(
+        url,
+        json={
+            "origin": NEAR_UGM,
+            "origin_label": "Gerbang UGM, Sleman",
+            "destination": PRAMBANAN,
+            "destination_label": "Candi Prambanan",
+        },
+        headers=auth(driver),
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["origin_label"] == "Gerbang UGM, Sleman"
+    assert resp.json()["destination_label"] == "Candi Prambanan"
+
+    # Label bisa diubah tanpa mengubah koordinat.
+    label_only = await client.patch(url, json={"destination_label": "Candi Prambanan, Klaten"}, headers=auth(driver))
+    assert label_only.status_code == 200, label_only.text
+    assert label_only.json()["destination_label"] == "Candi Prambanan, Klaten"
+
+    # Kalau koordinat diganti tanpa label baru, label lama tidak boleh tertinggal.
+    cleared = await client.patch(url, json={"origin": MALIOBORO}, headers=auth(driver))
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["origin_label"] is None
+
+    too_long = await client.patch(url, json={"origin_label": "x" * 501}, headers=auth(driver))
+    assert too_long.status_code == 422
+
+
 async def test_update_trip_guards(client):
     driver, trip = await setup_trip(client, capacity=4)
     other = await make_user(driver_status="verified")

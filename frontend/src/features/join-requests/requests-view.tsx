@@ -60,7 +60,7 @@ export default function RequestsView() {
                 Lihat trip
               </Link>
             </div>
-            <LocationLink label="Tujuan" point={trip.destination} />
+            <LocationLink label="Tujuan" name={trip.destination_label} point={trip.destination} />
             <RequestList tripId={trip.trip_id} status="pending" />
           </article>
         ))}
@@ -83,7 +83,11 @@ export default function RequestsView() {
                 tone={request.status}
               />
             </div>
-            <LocationLink label="Tujuan" point={request.trip.destination} />
+            <LocationLink
+              label="Tujuan"
+              name={request.trip.destination_label}
+              point={request.trip.destination}
+            />
             <p className="muted">
               Jemput: {request.pickup} | Diajukan {formatDateTime(request.created_at)}
             </p>
