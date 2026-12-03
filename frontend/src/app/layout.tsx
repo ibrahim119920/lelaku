@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Roboto } from "next/font/google";
+import RegisterServiceWorker from "@/components/ui/register-service-worker";
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={roboto.variable}>
-      <body>{children}</body>
+      <body><RegisterServiceWorker />{children}</body>
     </html>
   );
 }
