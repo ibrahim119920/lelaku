@@ -21,6 +21,14 @@ class Settings(BaseSettings):
     app_timezone: str = "Asia/Jakarta"
     cors_origins: str = "http://localhost:3000"
 
+    # Dokumen verifikasi driver disimpan di disk lokal (lihat docs/rencana-verifikasi-driver.md).
+    upload_dir: str = "uploads"
+    max_upload_bytes: int = 5 * 1024 * 1024
+
+    # Fallback Google Geocoding. Kosong = fallback nonaktif (hanya Nominatim).
+    # Jangan pernah memakai prefix NEXT_PUBLIC_ untuk key ini.
+    google_geocoding_api_key: str = ""
+
     @field_validator("database_url")
     @classmethod
     def use_asyncpg_driver(cls, value: str) -> str:

@@ -36,6 +36,13 @@ export default async function ProfilePage() {
           <p className="muted">Kelola informasi dasar dan lihat status identitasmu.</p>
         </div>
         <ProfileForm initialProfile={profile} />
+        <p className="muted">
+          Ingin mempublikasikan perjalanan?{" "}
+          <Link className="text-link" href="/verification">
+            Verifikasi driver
+          </Link>
+          .
+        </p>
       </section>
     </main>
   );

@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 
+## [2026-12-03] Geocode API: Google primary saat key tersedia, Nominatim fallback
+
+**Jenis:** Fitur
+**Deskripsi:** Menambahkan `GET /geocode?q=` yang memakai Google Geocoding lebih dulu jika `GOOGLE_GEOCODING_API_KEY` di-set, lalu Nominatim sebagai fallback bila Google gagal/kosong. Tanpa key, hanya Nominatim yang dipakai. Key hanya dibaca di server, tidak pernah dikirim ke browser. Endpoint wajib login, memvalidasi koordinat, dan mengembalikan 404 jika kedua penyedia gagal. Frontend tidak lagi memanggil Nominatim langsung. Dependency runtime `httpx` ditambahkan; 6 test baru; seluruh 145 test backend lulus.
+**File yang terdampak:** backend/app/geocode/, backend/app/core/config.py, backend/app/main.py, backend/requirements.txt, backend/.env.example, backend/tests/test_geocode.py, frontend/src/lib/api/geocode.ts, integration-docs/geocode-api.md, integration-docs/README.md
+
+## [2026-12-03] Verifikasi driver sementara: upload langsung verified
+
+**Jenis:** Fitur sementara
+**Deskripsi:** Menambahkan `GET /verification/driver/me` dan `POST /verification/driver` (multipart, JPG/PNG/PDF maks 5 MB). Dokumen disimpan di disk lokal (`UPLOAD_DIR`, default `uploads/`) dengan nama UUID, divalidasi dari magic bytes, dan tidak disajikan lewat URL publik. Sesuai permintaan untuk demo, unggahan **langsung** mengubah `driver_profiles.verification_status` dan `users.identity_status` menjadi `verified` tanpa review admin. Dependency baru `python-multipart`; 5 test baru; seluruh 139 test backend lulus.
+**File yang terdampak:** backend/app/verification/, backend/app/core/config.py, backend/app/main.py, backend/requirements.txt, backend/.env.example, backend/tests/test_verification.py, .gitignore, integration-docs/verification-api.md
+
 ## [2026-12-03] Integration Testing LL-15: test TC-10, seed E2E, dan runner server E2E
 
 **Jenis:** Test + tooling

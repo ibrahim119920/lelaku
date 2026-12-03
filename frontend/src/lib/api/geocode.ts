@@ -1,24 +1,24 @@
 import type { LatLng } from "./types";
 
-// Nominatim (OpenStreetMap), gratis. Dipanggil hanya saat submit form, bukan per ketikan,
-// sesuai usage policy mereka (maks 1 request/detik).
-export async function geocode(query: string): Promise<LatLng> {
-  const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("format", "json");
-  url.searchParams.set("limit", "1");
-  url.searchParams.set("countrycodes", "id");
-  url.searchParams.set("q", query);
+import { ApiError, apiFetch } from "./client";
 
-  let results: { lat: string; lon: string }[];
+// Backend memakai Nominatim; kalau kosong dan GOOGLE_GEOCODING_API_KEY di-set,
+// backend otomatis mencoba Google Geocoding. Key tidak pernah ada di browser.
+export async function geocode(query: string): Promise<LatLng> {
   try {
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error();
-    results = await response.json();
-  } catch {
+    return await apiFetch<LatLng>(`/geocode?q=${encodeURIComponent(query)}`);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 404) {
+        throw new Error(`Lokasi "${query}" tidak ditemukan.`);
+      }
+      if (error.status === 401) {
+        throw new Error("Sesi berakhir. Silakan masuk kembali.");
+      }
+      if (error.status === 422) {
+        throw new Error("Tulis nama lokasi yang lebih lengkap.");
+      }
+    }
     throw new Error("Gagal mencari lokasi. Coba lagi sebentar lagi.");
   }
-
-  const first = results[0];
-  if (!first) throw new Error(`Lokasi "${query}" tidak ditemukan.`);
-  return { lat: Number(first.lat), lng: Number(first.lon) };
 }

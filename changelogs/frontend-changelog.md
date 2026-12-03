@@ -2,6 +2,18 @@
 
 Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 
+## [2026-12-03] Geocoding lewat backend dengan fallback Google
+
+**Jenis:** Perbaikan
+**Deskripsi:** `lib/api/geocode.ts` kini memanggil `GET /geocode?q=` di backend, bukan Nominatim langsung. Dengan begitu API key Google Geocoding tetap di server; backend memakai Google lebih dulu saat key tersedia dan Nominatim sebagai fallback. Pesan 404/401/422 diterjemahkan ke pesan yang ramah di form pencarian dan form buat trip. Type-check, lint, unit test, dan production build lulus.
+**File yang terdampak:** frontend/src/lib/api/geocode.ts
+
+## [2026-12-03] Verifikasi driver sementara: halaman upload dokumen
+
+**Jenis:** Fitur sementara
+**Deskripsi:** Halaman baru `/verification` untuk mengunggah KTP/SIM (JPG/PNG/PDF, maks 5 MB). Setelah unggah, status langsung menjadi terverifikasi dan halaman menautkan ke `/trips/new`. Tautan verifikasi ditambahkan di halaman profil dan form buat perjalanan. `apiFetch` tidak lagi memaksa `Content-Type: application/json` untuk `FormData`. Lint, type-check, 22 unit test, dan production build lulus.
+**File yang terdampak:** frontend/src/app/(main)/verification/page.tsx, frontend/src/features/verification/verification-view.tsx, frontend/src/app/(main)/profile/page.tsx, frontend/src/features/trips/new-trip-view.tsx, frontend/src/lib/api/client.ts
+
 ## [2026-12-03] Integration Testing LL-15: ESLint, Vitest terpisah, dan Playwright E2E
 
 **Jenis:** Test + tooling

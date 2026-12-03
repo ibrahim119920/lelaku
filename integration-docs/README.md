@@ -6,6 +6,8 @@ Dokumentasi kontrak API backend (FastAPI) untuk tim frontend. Satu file per doma
 - [vehicle-api.md](vehicle-api.md): tambah, lihat, ubah, dan hapus kendaraan milik driver
 - [trip-api.md](trip-api.md): publish, search, rekomendasi, detail, ubah trip, status trip, anggota trip
 - [risk-api.md](risk-api.md): perkiraan risiko trip dari model machine learning (LL-09)
+- [verification-api.md](verification-api.md): verifikasi driver sementara (unggah dokumen langsung verified)
+- [geocode-api.md](geocode-api.md): pencarian koordinat (Nominatim + fallback Google Geocoding)
 - [riderequest-api.md](riderequest-api.md): permintaan bergabung ke trip
 - [message-api.md](message-api.md): chat dalam trip
 - [rating-api.md](rating-api.md): rating setelah trip selesai

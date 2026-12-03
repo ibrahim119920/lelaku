@@ -64,7 +64,11 @@ export default function NewTripView() {
         <h1>Buat perjalanan</h1>
         <p className="muted">
           Bagikan rencana perjalananmu dengan calon teman seperjalanan. Hanya driver
-          terverifikasi yang bisa mempublikasikan perjalanan.
+          terverifikasi yang bisa mempublikasikan perjalanan.{" "}
+          <Link className="text-link" href="/verification">
+            Verifikasi driver
+          </Link>
+          .
         </p>
 
         <form className="form-grid" onSubmit={handleSubmit}>

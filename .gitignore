@@ -36,6 +36,9 @@ ml/reports/pytest-junit.xml
 # Data mentah ML (STATS19 ±200 MB, diunduh ulang oleh ml/lelaku_ml/stats19.py)
 ml/data/raw/
 
+# Dokumen verifikasi driver (jangan pernah masuk repo)
+backend/uploads/
+
 # Python (backend)
 __pycache__/
 *.pyc
