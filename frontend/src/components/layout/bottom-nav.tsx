@@ -15,6 +15,7 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
 const HIDE_NAV_ON: RegExp[] = [
   /^\/trips(\/|$)/, 
   /^\/vehicles\/.+/,
+  /^\/profile\/verification/,
 ];
 
 function isActive(pathname: string, href: string) {

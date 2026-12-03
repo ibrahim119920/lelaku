@@ -90,70 +90,88 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
 
   const detail = trip.data;
   const canChat = isChatParticipant(currentUserId, detail.driver.user_id, members.data);
+  
+    const nexts = isDriver ? NEXT_STATUSES[detail.status] : [];
+  const mainActions = nexts.filter((next) => next.status !== "cancelled");
+  const cancelAction = nexts.find((next) => next.status === "cancelled");
+  const headline: Record<TripStatus, [string, string]> = {
+    published: ["Perjalanan dipublikasikan", "Menunggu penumpang bergabung."],
+    ongoing: ["Perjalanan berlangsung", "Tetap hati-hati dan gunakan sabuk atau helm."],
+    completed: ["Perjalanan selesai", "Terima kasih sudah menggunakan Lelaku."],
+    cancelled: ["Perjalanan dibatalkan", "Perjalanan ini tidak dilanjutkan."],
+  };
 
   return (
-    <main className="page-shell stack">
-      <section className="card stack">
-        <p>
-          <Link className="text-link" href="/trips">
-            ← Kembali ke perjalanan
-          </Link>
-        </p>
-        <div className="row">
-          <h1>Detail perjalanan</h1>
-          <StatusBadge label={TRIP_STATUS_LABEL[detail.status]} tone={detail.status} />
-        </div>
+    <main className="td">
+      <header className="td-top">
+        <Link className="td-back" href="/requests" aria-label="Kembali">←</Link>
+        <h1>Detail Perjalanan</h1>
+        <span />
+      </header>
 
-        <div className="stack tight">
-          <LocationLink label="Asal" name={detail.origin_label} point={detail.origin} />
-          <LocationLink label="Tujuan" name={detail.destination_label} point={detail.destination} />
-          <p>Berangkat: {formatDateTime(detail.departure_time)}</p>
-          <p>
-            {detail.available_seats} kursi tersedia · {formatRupiah(detail.cost_per_seat)} / kursi
-          </p>
+      <section className="td-hero">
+        <div>
+          <h2>{headline[detail.status][0]}</h2>
+          <p>{headline[detail.status][1]}</p>
         </div>
-
-        <div className="stack tight">
-          <h2>Driver &amp; kendaraan</h2>
-          <p>
-            {detail.driver.name} · Rating {detail.driver.avg_rating_driver.toFixed(1)} (
-            {detail.driver.total_ratings_driver})
-          </p>
-          <p className="muted">
-            {detail.vehicle.brand} {detail.vehicle.model} ({detail.vehicle.type}) ·{" "}
-            {detail.vehicle.plate_number} · kapasitas {detail.vehicle.capacity}
-          </p>
-        </div>
-
-        <div className="actions">
-          {canChat ? (
-            <Link className="button secondary" href={`/chat/${tripId}`}>
-              Buka chat
-            </Link>
-          ) : null}
-          {isDriver
-            ? NEXT_STATUSES[detail.status].map((next) => (
-                <button
-                  key={next.status}
-                  className="button"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => changeStatus(next.status)}
-                >
-                  {next.label}
-                </button>
-              ))
-            : null}
-        </div>
-        {actionError ? <ErrorNotice error={actionError} /> : null}
-        {!canChat && !members.loading ? (
-          <p className="muted">
-            Chat hanya tersedia untuk driver dan peserta yang sudah diterima.
-          </p>
-        ) : null}
+        <StatusBadge label={TRIP_STATUS_LABEL[detail.status]} tone={detail.status} />
       </section>
 
+      <section className="td-driver">
+        <span className="td-avatar" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2" /><path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z" /></svg>
+        </span>
+        <div>
+          <small>Drivermu</small>
+          <strong>{detail.driver.name}</strong>
+          <small>
+            Rating {detail.driver.avg_rating_driver.toFixed(1)} ({detail.driver.total_ratings_driver})
+          </small>
+        </div>
+      </section>
+
+      <section className="td-stats">
+        <div><small>Nomor Polisi</small><strong>{detail.vehicle.plate_number}</strong></div>
+        <div><small>Kursi</small><strong>{detail.available_seats} kursi</strong></div>
+        <div><small>Per kursi</small><strong>{formatRupiah(detail.cost_per_seat)}</strong></div>
+      </section>
+      <p className="td-sub">
+        {detail.vehicle.brand} {detail.vehicle.model} ({detail.vehicle.type}) · kapasitas {detail.vehicle.capacity}
+      </p>
+
+      <div className="td-actions">
+        {canChat ? (
+          <Link className="td-btn primary" href={`/chat/${tripId}`}>Chat driver</Link>
+        ) : null}
+        {mainActions.map((next) => (
+          <button key={next.status} className="td-btn primary" type="button" disabled={busy} onClick={() => changeStatus(next.status)}>
+            {next.label}
+          </button>
+        ))}
+      </div>
+      {actionError ? <ErrorNotice error={actionError} /> : null}
+      {!canChat && !members.loading ? (
+        <p className="td-sub">Chat hanya tersedia untuk driver dan peserta yang sudah diterima.</p>
+      ) : null}
+
+      <section className="td-route">
+        <LocationLink label="Titik jemput" name={detail.origin_label} point={detail.origin} />
+        <LocationLink label="Tujuan" name={detail.destination_label} point={detail.destination} />
+        <p className="td-sub">Berangkat: {formatDateTime(detail.departure_time)}</p>
+      </section>
+
+      <h2 className="td-h">Informasi risiko</h2>
       <RiskPanel tripId={tripId} />
+
+      <div className="td-tip">
+        Gunakan sabuk pengaman atau helm. Cocokkan nama driver dan pelat nomor sebelum naik.
+      </div>
+
+      {cancelAction ? (
+        <button className="td-cancel" type="button" disabled={busy} onClick={() => changeStatus(cancelAction.status)}>
+          <span>✕ Batalkan Perjalanan</span><span>›</span>
+        </button>
+      ) : null}
 
       {detail.driver.user_id === currentUserId && detail.status === "published" ? (
         <EditTripForm
@@ -197,7 +215,7 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
 
       {recommended.data && recommended.data.length > 0 ? (
         <section className="stack">
-          <h2>Perjalanan serupa</h2>
+          <h2 className="td-h">Perjalanan serupa</h2>
           {recommended.data.map((item) => (
             <TripCard
               key={item.trip.trip_id}
@@ -215,7 +233,6 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
     </main>
   );
 }
-
 function EditTripForm({
   trip,
   hasPassengers,
