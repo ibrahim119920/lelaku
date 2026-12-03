@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { apiFetch, jsonBody, toApiError, type ApiError } from "@/lib/api/client";
@@ -20,17 +20,30 @@ export function RatingPanel({ tripId, members, meId }: Props) {
       <p className="rt-lead">Perjalanan sudah selesai. Nilai anggota yang ikut bersamamu.</p>
       {targets.length === 0 ? <p className="rt-lead">Tidak ada yang bisa dinilai.</p> : null}
       {targets.map((member) => (
-        <RatingRow key={member.user_id} tripId={tripId} member={member} />
+        <RatingRow key={member.user_id} tripId={tripId} member={member} meId={meId} />
       ))}
     </section>
   );
 }
 
-function RatingRow({ tripId, member }: { tripId: string; member: TripMember }) {
+function RatingRow({ tripId, member, meId }: { tripId: string; member: TripMember; meId: string }) {
   const [score, setScore] = useState(5);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+
+  // Buka ulang halaman: yang sudah pernah dinilai langsung tampil selesai.
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<Rating[]>(`/users/${member.user_id}/ratings`)
+      .then((list) => {
+        if (!cancelled && list.some((r) => r.trip_id === tripId && r.rater_id === meId)) setDone(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId, member.user_id, meId]);
 
   async function submit() {
     setBusy(true);
@@ -46,7 +59,10 @@ function RatingRow({ tripId, member }: { tripId: string; member: TripMember }) {
       );
       setDone(true);
     } catch (err) {
-      setError(toApiError(err));
+      const apiErr = toApiError(err);
+      // Balapan / data basi: server menolak duplikat → anggap sudah selesai.
+      if (apiErr.status === 409) setDone(true);
+      else setError(apiErr);
     } finally {
       setBusy(false);
     }
