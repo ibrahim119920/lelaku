@@ -7,7 +7,7 @@ async function loginAsPassenger(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(PASSENGER_EMAIL);
   await page.getByLabel("Kata sandi").fill(PASSWORD);
-  await page.getByRole("button", { name: "Masuk" }).click();
+  await page.getByRole("button", { name: /masuk|login/i }).click();
   await page.waitForURL("/");
 }
 
