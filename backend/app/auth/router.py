@@ -36,6 +36,10 @@ async def login(data: LoginRequest, response: Response, session: DbSession):
     _no_store(response)
     user, token, _expires_at = await service.login(session, data)
     settings = get_settings()
+    # Produksi memakai subdomain terpisah (app.* vs api.*) dalam satu domain
+    # induk: cookie diikat ke COOKIE_DOMAIN agar dibaca keduanya (first-party
+    # di kedua sisi, SameSite=Lax cukup). Dev/localhost: host-only + Lax.
+    cookie_domain = settings.cookie_domain.strip() or None
     response.set_cookie(
         key=settings.session_cookie_name,
         value=token,
@@ -43,6 +47,7 @@ async def login(data: LoginRequest, response: Response, session: DbSession):
         httponly=True,
         secure=settings.secure_cookie,
         samesite="lax",
+        domain=cookie_domain,
         path="/",
     )
     return _envelope(user)
@@ -53,13 +58,17 @@ async def logout(request: Request, session: DbSession) -> Response:
     settings = get_settings()
     await service.logout(session, request.cookies.get(settings.session_cookie_name))
     response = Response(status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
-    response.delete_cookie(
-        key=settings.session_cookie_name,
-        path="/",
-        httponly=True,
-        secure=settings.secure_cookie,
-        samesite="lax",
-    )
+    cookie_domain = settings.cookie_domain.strip() or None
+    # Hapus varian domain-shared dan varian host-only (cookie lama SameSite=None).
+    for domain in (cookie_domain, None) if cookie_domain else (None,):
+        response.delete_cookie(
+            key=settings.session_cookie_name,
+            path="/",
+            httponly=True,
+            secure=settings.secure_cookie,
+            samesite="lax",
+            domain=domain,
+        )
     return response
 
 

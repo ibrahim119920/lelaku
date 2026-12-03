@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = Field(default=7 * 24 * 60 * 60, ge=300, le=30 * 24 * 60 * 60)
     # Cookie `Secure` aktif untuk semua nilai selain "dev"/"development".
     app_env: str = "production"
+    # Domain cookie sesi. Kosong = host-only (default, cocok untuk dev localhost).
+    # Produksi memakai ".lelaku.web.id" agar cookie dibaca app.* dan api.* sekaligus.
+    cookie_domain: str = ""
 
     app_timezone: str = "Asia/Jakarta"
     cors_origins: str = "http://localhost:3000"
