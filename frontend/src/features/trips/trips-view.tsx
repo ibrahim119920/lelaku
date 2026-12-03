@@ -114,6 +114,14 @@ export default function TripsView() {
     setSubmittedQuery(destinationText);
     setSearched(true);
     setSearching(true);
+    // Ingat titik asal sebagai isian awal titik jemput saat mengajukan request.
+    if (origin) {
+      try {
+        sessionStorage.setItem("lelaku-last-origin", origin);
+      } catch {
+        /* abaikan */
+      }
+    }
 
     let stage: Failure["stage"] = "origin";
     let query = origin;

@@ -12,7 +12,9 @@ Objek **Trip** yang dipakai di banyak response:
   "origin": { "lat": -7.7713, "lng": 110.3776 },
   "destination": { "lat": -7.7925, "lng": 110.3658 },
   "origin_label": "Gerbang UGM, Sleman",
+  "origin_subtitle": "Sleman, DIY",
   "destination_label": "Malioboro, Yogyakarta",
+  "destination_subtitle": "Kota Yogyakarta, DIY",
   "departure_time": "2026-10-01T00:30:00Z",
   "available_seats": 3,
   "status": "published",
@@ -37,7 +39,9 @@ Driver mempublikasikan trip baru (FR-11).
   "origin": { "lat": -7.7713, "lng": 110.3776 },
   "destination": { "lat": -7.7925, "lng": 110.3658 },
   "origin_label": "Gerbang UGM, Sleman",
+  "origin_subtitle": "Sleman, DIY",
   "destination_label": "Malioboro, Yogyakarta",
+  "destination_subtitle": "Kota Yogyakarta, DIY",
   "departure_time": "2026-10-01T07:30:00+07:00",
   "available_seats": 3,
   "cost_per_seat": 15000
@@ -45,7 +49,7 @@ Driver mempublikasikan trip baru (FR-11).
 ```
 
 - `departure_time` wajib menyertakan offset zona waktu dan harus di masa depan.
-- `origin_label` dan `destination_label` opsional (maks. 500 karakter). Isinya nama tempat hasil geocoding; koordinat tetap dipakai untuk matching.
+- `origin_label` dan `destination_label` opsional (maks. 500 karakter). Isinya judul tempat hasil geocoding (nama / query asli); koordinat tetap dipakai untuk matching. `origin_subtitle` / `destination_subtitle` opsional: subjudul (kecamatan, kab/kota, provinsi), tampil di bawah judul.
 - `available_seats` minimal 1 dan tidak boleh melebihi `capacity` kendaraan.
 - `cost_per_seat` ≥ 0. `estimated_total_cost` dihitung server (`cost_per_seat × available_seats`).
 
@@ -221,7 +225,9 @@ Driver mengubah data trip miliknya selama trip masih `published` (LL-07). Semua 
   "origin": { "lat": -7.7713, "lng": 110.3776 },
   "destination": { "lat": -7.7925, "lng": 110.3658 },
   "origin_label": "Gerbang UGM, Sleman",
+  "origin_subtitle": "Sleman, DIY",
   "destination_label": "Malioboro, Yogyakarta",
+  "destination_subtitle": "Kota Yogyakarta, DIY",
   "departure_time": "2026-10-01T08:00:00+07:00",
   "available_seats": 2,
   "cost_per_seat": 12000

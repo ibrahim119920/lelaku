@@ -83,9 +83,11 @@ export default function RequestsView() {
     done: "Belum ada perjalanan yang selesai.",
   };
 
-  // Permintaan yang dibatalkan keluar dari Mendatang, pindah ke Selesai.
-  const activeMine = mine.data?.filter((request) => request.status !== "cancelled") ?? [];
-  const cancelledMine = mine.data?.filter((request) => request.status === "cancelled") ?? [];
+  // Permintaan yang dibatalkan pindah ke Selesai; permintaan pada trip yang
+  // sudah selesai/dibatalkan tidak tampil di Mendatang.
+  const isLiveTrip = (status: string) => status === "published" || status === "ongoing";
+  const activeMine = mine.data?.filter((r) => r.status !== "cancelled" && isLiveTrip(r.trip.status)) ?? [];
+  const doneMine = mine.data?.filter((r) => r.status === "cancelled" || !isLiveTrip(r.trip.status)) ?? [];
 
   return (
     <main className="rq">
@@ -132,7 +134,7 @@ export default function RequestsView() {
               </span>
               <strong>{rupiah(trip.cost_per_seat)}</strong>
             </div>
-            <LocationLink label="Tujuan" name={trip.destination_label} point={trip.destination} />
+            <LocationLink label="Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
             <div className="rq-row">
               <span className="rq-role">{role === "driver" ? "Pengemudi" : "Penumpang"}</span>
               <div className="rq-actions">
@@ -162,7 +164,7 @@ export default function RequestsView() {
                   <strong>{formatDateTime(request.trip.departure_time)}</strong>
                   <StatusBadge label={REQUEST_STATUS_LABEL[request.status]} tone={request.status} />
                 </div>
-                <LocationLink label="Tujuan" name={request.trip.destination_label} point={request.trip.destination} />
+                <LocationLink label="Tujuan" name={request.trip.destination_label} sub={request.trip.destination_subtitle} point={request.trip.destination} />
                 <p className="rq-sub">Jemput: {request.pickup} · Diajukan {formatDateTime(request.created_at)}</p>
                 <div className="rq-actions">
                   <Link className="rq-btn" href={`/trips/${request.trip_id}`}>Detail</Link>
@@ -187,7 +189,7 @@ export default function RequestsView() {
                   <strong>{formatDateTime(trip.departure_time)}</strong>
                   <Link className="text-link" href={`/trips/${trip.trip_id}`}>Lihat trip</Link>
                 </div>
-                <LocationLink label="Tujuan" name={trip.destination_label} point={trip.destination} />
+                <LocationLink label="Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
                 <RequestList tripId={trip.trip_id} status="pending" />
               </article>
             ))}
@@ -195,16 +197,16 @@ export default function RequestsView() {
         </>
       ) : null}
 
-      {tab === "done" && cancelledMine.length > 0 ? (
+      {tab === "done" && doneMine.length > 0 ? (
         <section className="rq-sec">
-          <div className="rq-sec-head"><h2>Permintaan dibatalkan</h2></div>
-          {cancelledMine.map((request) => (
+          <div className="rq-sec-head"><h2>Riwayat permintaan</h2></div>
+          {doneMine.map((request) => (
             <article className="rq-card" key={request.request_id}>
               <div className="rq-row">
                 <strong>{formatDateTime(request.trip.departure_time)}</strong>
                 <StatusBadge label={REQUEST_STATUS_LABEL[request.status]} tone={request.status} />
               </div>
-              <LocationLink label="Tujuan" name={request.trip.destination_label} point={request.trip.destination} />
+              <LocationLink label="Tujuan" name={request.trip.destination_label} sub={request.trip.destination_subtitle} point={request.trip.destination} />
               <p className="rq-sub">Jemput: {request.pickup}</p>
               <div className="rq-actions">
                 <Link className="rq-btn" href={`/trips/${request.trip_id}`}>Detail</Link>

@@ -54,15 +54,19 @@ async def test_update_trip_location_labels(client):
         url,
         json={
             "origin": NEAR_UGM,
-            "origin_label": "Gerbang UGM, Sleman",
+            "origin_label": "Gerbang UGM",
+            "origin_subtitle": "Sleman, DIY",
             "destination": PRAMBANAN,
             "destination_label": "Candi Prambanan",
+            "destination_subtitle": "Klaten, Jateng",
         },
         headers=auth(driver),
     )
     assert resp.status_code == 200, resp.text
-    assert resp.json()["origin_label"] == "Gerbang UGM, Sleman"
+    assert resp.json()["origin_label"] == "Gerbang UGM"
+    assert resp.json()["origin_subtitle"] == "Sleman, DIY"
     assert resp.json()["destination_label"] == "Candi Prambanan"
+    assert resp.json()["destination_subtitle"] == "Klaten, Jateng"
 
     # Label bisa diubah tanpa mengubah koordinat.
     label_only = await client.patch(url, json={"destination_label": "Candi Prambanan, Klaten"}, headers=auth(driver))
@@ -73,6 +77,7 @@ async def test_update_trip_location_labels(client):
     cleared = await client.patch(url, json={"origin": MALIOBORO}, headers=auth(driver))
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()["origin_label"] is None
+    assert cleared.json()["origin_subtitle"] is None
 
     too_long = await client.patch(url, json={"origin_label": "x" * 501}, headers=auth(driver))
     assert too_long.status_code == 422

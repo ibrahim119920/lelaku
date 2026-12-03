@@ -46,20 +46,28 @@ async def test_create_trip_stores_location_labels(client):
         client,
         driver,
         vehicle,
-        origin_label="Gerbang UGM, Sleman",
-        destination_label="Malioboro, Yogyakarta",
+        origin_label="Pakuwon Mall Jogja",
+        origin_subtitle="Condongcatur, Kec. Depok, Kabupaten Sleman, DIY",
+        destination_label="Stasiun Lempuyangan",
+        destination_subtitle="Kota Yogyakarta, DIY",
     )
-    assert trip["origin_label"] == "Gerbang UGM, Sleman"
-    assert trip["destination_label"] == "Malioboro, Yogyakarta"
+    assert trip["origin_label"] == "Pakuwon Mall Jogja"
+    assert trip["origin_subtitle"] == "Condongcatur, Kec. Depok, Kabupaten Sleman, DIY"
+    assert trip["destination_label"] == "Stasiun Lempuyangan"
+    assert trip["destination_subtitle"] == "Kota Yogyakarta, DIY"
 
     detail = (await client.get(f"/trips/{trip['trip_id']}", headers=auth(driver))).json()
-    assert detail["origin_label"] == "Gerbang UGM, Sleman"
-    assert detail["destination_label"] == "Malioboro, Yogyakarta"
+    assert detail["origin_label"] == "Pakuwon Mall Jogja"
+    assert detail["origin_subtitle"] == "Condongcatur, Kec. Depok, Kabupaten Sleman, DIY"
+    assert detail["destination_label"] == "Stasiun Lempuyangan"
+    assert detail["destination_subtitle"] == "Kota Yogyakarta, DIY"
 
     # Trip lama / klien lama tetap sah walau label tidak dikirim.
     plain = await make_trip(client, driver, vehicle)
     assert plain["origin_label"] is None
+    assert plain["origin_subtitle"] is None
     assert plain["destination_label"] is None
+    assert plain["destination_subtitle"] is None
 
 
 async def test_create_trip_guards(client):

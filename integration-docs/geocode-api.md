@@ -16,11 +16,24 @@ Alur:
 Response `200`:
 
 ```json
-{ "lat": -7.7713, "lng": 110.3776, "label": "Universitas Gadjah Mada, Sleman" }
+{
+  "lat": -7.7587,
+  "lng": 110.3992,
+  "label": "Jl. Ring Road Utara, Kaliwaru, Condongcatur, Kec. Depok, Kabupaten Sleman, DIY 55281, Indonesia",
+  "title": "Pakuwon Mall Jogja",
+  "subtitle": "Condongcatur, Kec. Depok, Kabupaten Sleman, Daerah Istimewa Yogyakarta",
+  "city": "Kabupaten Sleman"
+}
 ```
 
-`label` diambil dari `formatted_address` Google atau `display_name` Nominatim,
-di-trim dan dipotong maksimal 500 karakter.
+- `label`: `formatted_address` Google atau `display_name` Nominatim (trim, maks 500).
+- `title`: query asli (Google) atau `name` Nominatim — dipakai sebagai judul.
+- `subtitle`: kecamatan/kab/kota/provinsi — dipakai sebagai subjudul.
+- `city`: kabupaten/kota (`level_2` Google / `county` Nominatim), `null` bila tak ada.
+
+## GET /geocode/reverse?lat=&lng=
+
+Koordinat menjadi nama tempat + kota/kabupaten, format respons sama seperti di atas.
 
 Error:
 

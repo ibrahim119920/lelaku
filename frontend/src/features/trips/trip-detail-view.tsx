@@ -158,8 +158,8 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
       ) : null}
 
       <section className="td-route">
-        <LocationLink label="Titik jemput" name={detail.origin_label} point={detail.origin} />
-        <LocationLink label="Tujuan" name={detail.destination_label} point={detail.destination} />
+        <LocationLink label="Titik jemput" name={detail.origin_label} sub={detail.origin_subtitle} point={detail.origin} />
+        <LocationLink label="Tujuan" name={detail.destination_label} sub={detail.destination_subtitle} point={detail.destination} />
         <p className="td-sub">Berangkat: {formatDateTime(detail.departure_time)}</p>
       </section>
 
@@ -283,8 +283,10 @@ function EditTripForm({
         vehicle_id: text("vehicle_id") || undefined,
         origin: origin ? { lat: origin.lat, lng: origin.lng } : null,
         destination: destination ? { lat: destination.lat, lng: destination.lng } : null,
-        origin_label: origin?.label,
-        destination_label: destination?.label,
+        origin_label: origin?.title,
+        origin_subtitle: origin?.subtitle,
+        destination_label: destination?.title,
+        destination_subtitle: destination?.subtitle,
         departure: text("departure") || undefined,
         available_seats: Number(form.get("available_seats")),
         cost_per_seat: form.has("cost_per_seat") ? Number(form.get("cost_per_seat")) : undefined,
@@ -404,7 +406,14 @@ function EditTripForm({
 }
 
 function JoinForm({ tripId }: { tripId: string }) {
-  const [pickup, setPickup] = useState("");
+  const [pickup, setPickup] = useState(() => {
+    // Isi awal dari titik asal yang terakhir dicari (jika ada).
+    try {
+      return sessionStorage.getItem("lelaku-last-origin") ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);

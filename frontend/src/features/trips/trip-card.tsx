@@ -7,11 +7,14 @@ import type { LatLng, Trip } from "@/lib/api/types";
 export function LocationLink({
   label,
   name,
+  sub,
   point,
 }: {
   label: string;
-  /** Nama tempat hasil geocoding; fallback ke label generik bila trip lama belum punya nama. */
+  /** Judul hasil geocoding (nama tempat / query asli); fallback ke label generik bila trip lama. */
   name?: string | null;
+  /** Subjudul (kecamatan, kabupaten/kota, provinsi). */
+  sub?: string | null;
   point: LatLng;
 }) {
   const { lat, lng } = point;
@@ -22,7 +25,8 @@ export function LocationLink({
       target="_blank"
       rel="noreferrer"
     >
-      {name ?? label} ({lat.toFixed(4)}, {lng.toFixed(4)})
+      <strong>{name ?? label}</strong>
+      {sub ? <small className="muted"> {sub}</small> : null}
     </a>
   );
 }
@@ -35,8 +39,8 @@ export function TripCard({ trip, extra }: { trip: Trip; extra?: React.ReactNode 
         <StatusBadge label={TRIP_STATUS_LABEL[trip.status]} tone={trip.status} />
       </div>
       <div className="trip-route">
-        <LocationLink label="Asal" name={trip.origin_label} point={trip.origin} />
-        <LocationLink label="Tujuan" name={trip.destination_label} point={trip.destination} />
+        <LocationLink label="Asal" name={trip.origin_label} sub={trip.origin_subtitle} point={trip.origin} />
+        <LocationLink label="Tujuan" name={trip.destination_label} sub={trip.destination_subtitle} point={trip.destination} />
       </div>
       <p className="trip-meta">
         <span>{trip.available_seats} kursi tersedia</span>

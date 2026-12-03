@@ -34,7 +34,9 @@ const trip: Trip = {
   origin: { lat: -7.7713, lng: 110.3776 },
   destination: { lat: -7.7925, lng: 110.3658 },
   origin_label: null,
+  origin_subtitle: null,
   destination_label: null,
+  destination_subtitle: null,
   departure_time: "2030-01-01T00:30:00Z",
   available_seats: 3,
   status: "published",
@@ -87,6 +89,20 @@ describe("buildTripChanges", () => {
     ).toEqual({
       origin: { lat: -7.78, lng: 110.38 },
       origin_label: "Gerbang UGM, Sleman",
+    });
+  });
+
+  it("mengirim subtitle saat label berubah", () => {
+    expect(
+      buildTripChanges(trip, {
+        origin: { ...trip.origin },
+        origin_label: "Pakuwon Mall Jogja",
+        origin_subtitle: "Condongcatur, Depok, Sleman, DIY",
+      }),
+    ).toEqual({
+      origin: { lat: -7.7713, lng: 110.3776 },
+      origin_label: "Pakuwon Mall Jogja",
+      origin_subtitle: "Condongcatur, Depok, Sleman, DIY",
     });
   });
 });

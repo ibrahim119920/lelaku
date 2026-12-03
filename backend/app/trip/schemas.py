@@ -29,12 +29,14 @@ class TripCreate(BaseModel):
     origin: LatLng
     destination: LatLng
     origin_label: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
+    origin_subtitle: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
     destination_label: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
+    destination_subtitle: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
     departure_time: AwareDatetime = Field(description="ISO 8601 dengan offset, mis. 2026-10-01T07:30:00+07:00")
     available_seats: int = Field(ge=1)
     cost_per_seat: float = Field(ge=0)
 
-    @field_validator("origin_label", "destination_label", mode="before")
+    @field_validator("origin_label", "origin_subtitle", "destination_label", "destination_subtitle", mode="before")
     @classmethod
     def normalize_labels(cls, value: object) -> object:
         return _normalize_label(value)
@@ -50,12 +52,14 @@ class TripUpdate(BaseModel):
     origin: LatLng | None = None
     destination: LatLng | None = None
     origin_label: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
+    origin_subtitle: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
     destination_label: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
+    destination_subtitle: str | None = Field(default=None, max_length=LABEL_MAX_LENGTH)
     departure_time: AwareDatetime | None = None
     available_seats: int | None = Field(None, ge=0)
     cost_per_seat: float | None = Field(None, ge=0)
 
-    @field_validator("origin_label", "destination_label", mode="before")
+    @field_validator("origin_label", "origin_subtitle", "destination_label", "destination_subtitle", mode="before")
     @classmethod
     def normalize_labels(cls, value: object) -> object:
         return _normalize_label(value)
@@ -72,7 +76,9 @@ class TripOut(BaseModel):
     origin: LatLng
     destination: LatLng
     origin_label: str | None
+    origin_subtitle: str | None
     destination_label: str | None
+    destination_subtitle: str | None
     departure_time: datetime
     available_seats: int
     status: TripStatus
@@ -88,7 +94,9 @@ class TripOut(BaseModel):
             origin=LatLng(lat=trip.origin_lat, lng=trip.origin_lng),
             destination=LatLng(lat=trip.destination_lat, lng=trip.destination_lng),
             origin_label=trip.origin_label,
+            origin_subtitle=trip.origin_subtitle,
             destination_label=trip.destination_label,
+            destination_subtitle=trip.destination_subtitle,
             departure_time=trip.departure_time,
             available_seats=trip.available_seats,
             status=trip.status,

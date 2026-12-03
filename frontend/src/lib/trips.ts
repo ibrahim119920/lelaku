@@ -6,7 +6,9 @@ export type TripChanges = Partial<{
   origin: LatLng;
   destination: LatLng;
   origin_label: string | null;
+  origin_subtitle: string | null;
   destination_label: string | null;
+  destination_subtitle: string | null;
   departure_time: string;
   available_seats: number;
   cost_per_seat: number;
@@ -17,7 +19,9 @@ export type TripEditValues = {
   origin?: LatLng | null;
   destination?: LatLng | null;
   origin_label?: string | null;
+  origin_subtitle?: string | null;
   destination_label?: string | null;
+  destination_subtitle?: string | null;
   /** Nilai input datetime-local (waktu lokal browser, tanpa zona). */
   departure?: string;
   available_seats?: number;
@@ -44,18 +48,25 @@ export function buildTripChanges(trip: Trip, values: TripEditValues): TripChange
   if (values.origin) {
     const labelChanged =
       values.origin_label !== undefined && (values.origin_label ?? null) !== (trip.origin_label ?? null);
-    if (!samePoint(values.origin, trip.origin) || labelChanged) {
+    const subChanged =
+      values.origin_subtitle !== undefined && (values.origin_subtitle ?? null) !== (trip.origin_subtitle ?? null);
+    if (!samePoint(values.origin, trip.origin) || labelChanged || subChanged) {
       changes.origin = { lat: values.origin.lat, lng: values.origin.lng };
       if (values.origin_label !== undefined) changes.origin_label = values.origin_label;
+      if (values.origin_subtitle !== undefined) changes.origin_subtitle = values.origin_subtitle;
     }
   }
   if (values.destination) {
     const labelChanged =
       values.destination_label !== undefined &&
       (values.destination_label ?? null) !== (trip.destination_label ?? null);
-    if (!samePoint(values.destination, trip.destination) || labelChanged) {
+    const subChanged =
+      values.destination_subtitle !== undefined &&
+      (values.destination_subtitle ?? null) !== (trip.destination_subtitle ?? null);
+    if (!samePoint(values.destination, trip.destination) || labelChanged || subChanged) {
       changes.destination = { lat: values.destination.lat, lng: values.destination.lng };
       if (values.destination_label !== undefined) changes.destination_label = values.destination_label;
+      if (values.destination_subtitle !== undefined) changes.destination_subtitle = values.destination_subtitle;
     }
   }
   if (values.departure && values.departure !== toDateTimeLocal(trip.departure_time)) {

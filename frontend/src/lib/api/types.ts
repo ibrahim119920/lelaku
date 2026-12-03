@@ -6,8 +6,13 @@ export type RatingRoleContext = "driver_to_passenger" | "passenger_to_driver";
 
 export type LatLng = { lat: number; lng: number };
 
-/** Hasil geocoding: koordinat plus nama tempat dari Nominatim. */
-export type GeocodedLocation = LatLng & { label: string };
+/** Hasil geocoding: koordinat plus judul, subjudul, dan kota/kabupaten. */
+export type GeocodedLocation = LatLng & {
+  label: string;
+  title: string;
+  subtitle: string | null;
+  city: string | null;
+};
 
 export type Trip = {
   trip_id: string;
@@ -16,7 +21,9 @@ export type Trip = {
   origin: LatLng;
   destination: LatLng;
   origin_label: string | null;
+  origin_subtitle: string | null;
   destination_label: string | null;
+  destination_subtitle: string | null;
   departure_time: string;
   available_seats: number;
   status: TripStatus;
