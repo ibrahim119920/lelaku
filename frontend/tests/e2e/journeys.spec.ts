@@ -17,12 +17,20 @@ test("TC-07 halaman terlindungi tanpa login diarahkan ke /login", async ({ page 
 });
 
 test("TC-13 pencarian tanpa hasil menampilkan empty state", async ({ page }) => {
-  // Jangan bergantung pada Nominatim saat CI; koordinat dikembalikan oleh route mock.
-  await page.route("https://nominatim.openstreetmap.org/**", async (route) => {
+  // Frontend memanggil backend /geocode (bukan Nominatim langsung), jadi mock di level itu.
+  // Koordinat dikembalikan di Jakarta, jauh dari trip seed di Yogyakarta.
+  await page.route("**/geocode*", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify([{ lat: "-8.5000", lon: "115.2000" }]),
+      body: JSON.stringify({
+        lat: -6.2,
+        lng: 106.8,
+        label: "Lokasi tanpa trip",
+        title: "Lokasi tanpa trip",
+        subtitle: null,
+        city: null,
+      }),
     });
   });
 
@@ -37,8 +45,26 @@ test("TC-13 pencarian tanpa hasil menampilkan empty state", async ({ page }) => 
 });
 
 test("TC-17 detail trip menampilkan kategori risiko dan faktor", async ({ page }) => {
+  // Geocode dimock ke Malioboro agar hasil pencarian memuat trip seed E2E.
+  await page.route("**/geocode*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        lat: -7.7925,
+        lng: 110.3658,
+        label: "Malioboro, Yogyakarta",
+        title: "Malioboro",
+        subtitle: "Kota Yogyakarta",
+        city: "Kota Yogyakarta",
+      }),
+    });
+  });
+
   await loginAsPassenger(page);
   await page.goto("/trips");
+  await page.getByLabel("Tujuan").fill("Malioboro");
+  await page.getByRole("button", { name: "Cari perjalanan" }).click();
   await page.getByRole("link", { name: "Lihat detail" }).first().click();
   await page.waitForURL(/\/trips\/[0-9a-f-]{36}$/);
 
