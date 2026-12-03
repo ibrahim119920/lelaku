@@ -90,7 +90,7 @@ pytest
 
 ## Schema
 
-Rantai migrasi berada di `backend/alembic/versions/` dengan revisi `0001`–`0007`:
+Rantai migrasi berada di `backend/alembic/versions/` dengan revisi `0001`–`0009`:
 
 | Revisi | Isi |
 | --- | --- |
@@ -101,6 +101,8 @@ Rantai migrasi berada di `backend/alembic/versions/` dengan revisi `0001`–`000
 | `0005_rating` | Tabel `ratings`. |
 | `0006_auth_identity` | Auth LL-05 di atas skema UUID: `identity_status`, email unik per `lower(email)`, sesi berkunci hash token, foreign key `ON DELETE CASCADE`. |
 | `0007_ride_request_cancelled` | Status `cancelled` pada `ride_requests` untuk pembatalan request oleh passenger. |
+| `0008_ride_request_pickup_location` | Kolom `pickup_lat`/`pickup_lng` pada `ride_requests` beserta check constraint koordinat jemput. |
+| `0009_trip_location_labels` | Kolom `origin_label`/`destination_label` pada `trips` untuk nama tempat hasil geocoding. |
 
 Total 10 tabel: `users`, `driver_profiles`, `user_sessions`, `vehicles`,
 `trips`, `trip_matches`, `ride_requests`, `trip_members`, `messages`, `ratings`.

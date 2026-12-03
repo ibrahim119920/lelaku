@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 
+## [2026-12-03] Peta & titik jemput: koordinat jemput, data peta trip, dan saran titik jemput
+
+**Jenis:** Fitur baru + migration + test
+**Deskripsi:** Backend untuk fitur peta dan "jemput di lokasi saya" (frontend dikerjakan terpisah). (1) `POST /trips/{trip_id}/requests` kini menerima `pickup_location {lat, lng}` selain `pickup`; minimal salah satu wajib, dan bila hanya koordinat yang dikirim, `pickup` diisi `"lat,lng"`. Request yang hanya berisi teks tetap valid. `pickup_location` ikut di semua respons RideRequest (`null` untuk data lama). Migration `0008` menambah kolom nullable `pickup_lat`/`pickup_lng` dan check constraint (keduanya terisi bersamaan dan dalam rentang valid). (2) `GET /trips/{trip_id}/map` mengembalikan origin, destination, jarak garis lurus, `bounds` untuk `fitBounds`, dan titik jemput request aktif; driver melihat semuanya, pengguna lain hanya miliknya sendiri. (3) `GET /trips/{trip_id}/pickup-suggestion?lat&lng` menghitung titik jemput yang disarankan dengan heuristik garis lurus: penumpang berjalan maksimal 400 m ke rute, sisanya ditempuh driver (detour dihitung pergi-pulang), dengan dua alternatif dan penanda `acceptable` untuk detour di atas 3 km. Perhitungan ada di `app/trip/geometry.py` (murni, tanpa database) dan tidak memakai layanan routing, jadi angkanya perkiraan. Migration diuji naik-turun-naik dan `alembic check` bersih. 24 test baru; seluruh 158 test backend lulus.
+**File yang terdampak:** backend/app/trip/models.py, backend/app/trip/schemas.py, backend/app/trip/service.py, backend/app/trip/router.py, backend/app/trip/geometry.py, backend/app/trip/map_service.py, backend/alembic/versions/0008_ride_request_pickup_location.py, backend/tests/test_pickup_map.py, integration-docs/map-api.md, integration-docs/riderequest-api.md, integration-docs/README.md
+
 ## [2026-12-03] Geocode API: Google primary saat key tersedia, Nominatim fallback
 
 **Jenis:** Fitur
@@ -17,8 +23,8 @@ Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 ## [2026-12-03] Trip location labels: simpan nama asal dan tujuan
 
 **Jenis:** Fitur baru + migration
-**Deskripsi:** Menambahkan kolom nullable `origin_label` dan `destination_label` pada tabel `trips` (migration `0008`) agar nama tempat hasil geocoding tidak hilang setelah trip dibuat. `POST /trips`, `PATCH /trips/{trip_id}`, dan seluruh response Trip kini membawa kedua field tersebut; nilainya opsional, maksimal 500 karakter, dan di-trim. Jika koordinat rute diubah tanpa label baru, label lama dikosongkan agar tidak menunjuk lokasi yang salah. Label ikut dikunci setelah ada penumpang diterima. Dua test baru; seluruh 136 test backend lulus.
-**File yang terdampak:** backend/app/trip/models.py, backend/app/trip/schemas.py, backend/app/trip/service.py, backend/alembic/versions/0008_trip_location_labels.py, backend/tests/conftest.py, backend/tests/test_trips.py, backend/tests/test_trip_update.py, integration-docs/trip-api.md
+**Deskripsi:** Menambahkan kolom nullable `origin_label` dan `destination_label` pada tabel `trips` (migration `0009`) agar nama tempat hasil geocoding tidak hilang setelah trip dibuat. `POST /trips`, `PATCH /trips/{trip_id}`, dan seluruh response Trip kini membawa kedua field tersebut; nilainya opsional, maksimal 500 karakter, dan di-trim. Jika koordinat rute diubah tanpa label baru, label lama dikosongkan agar tidak menunjuk lokasi yang salah. Label ikut dikunci setelah ada penumpang diterima. Dua test baru; seluruh 136 test backend lulus.
+**File yang terdampak:** backend/app/trip/models.py, backend/app/trip/schemas.py, backend/app/trip/service.py, backend/alembic/versions/0009_trip_location_labels.py, backend/tests/conftest.py, backend/tests/test_trips.py, backend/tests/test_trip_update.py, integration-docs/trip-api.md
 
 ## [2026-12-03] Integration Testing LL-15: test TC-10, seed E2E, dan runner server E2E
 

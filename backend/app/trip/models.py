@@ -97,6 +97,12 @@ class RideRequest(Base):
         CheckConstraint(
             "status IN ('pending', 'accepted', 'rejected', 'cancelled')", name="status_valid"
         ),
+        # Koordinat jemput opsional, tetapi lat dan lng harus terisi bersamaan dan dalam rentang valid.
+        CheckConstraint(
+            "(pickup_lat IS NULL AND pickup_lng IS NULL) OR "
+            "(pickup_lat BETWEEN -90 AND 90 AND pickup_lng BETWEEN -180 AND 180)",
+            name="pickup_location_valid",
+        ),
         # Satu request aktif (pending/accepted) per passenger per trip; boleh request ulang setelah rejected/cancelled.
         Index(
             "uq_ride_requests_active_per_requester",
@@ -115,6 +121,9 @@ class RideRequest(Base):
         Uuid, ForeignKey("trips.trip_id", ondelete="CASCADE"), index=True
     )
     pickup: Mapped[str] = mapped_column(String(255))
+    # Koordinat titik jemput (mis. dari GPS atau pin di peta); null untuk request lama atau yang hanya berisi teks.
+    pickup_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pickup_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(
         String(16), default=RideRequestStatus.pending.value, server_default=RideRequestStatus.pending.value
     )

@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.trip.models import Trip, TripStatus
 
@@ -139,7 +139,21 @@ class JoinedTripOut(TripOut):
 
 
 class RideRequestCreate(BaseModel):
-    pickup: str = Field(min_length=1, max_length=255, description="Titik jemput, mis. alamat atau 'lat,lng'")
+    """Titik jemput berupa teks, koordinat, atau keduanya (minimal salah satu).
+
+    Jika hanya `pickup_location` yang dikirim, `pickup` diisi otomatis dengan "lat,lng".
+    Untuk tampilan yang ramah, kirim keduanya: alamat hasil reverse geocoding di `pickup`
+    dan koordinatnya di `pickup_location`.
+    """
+
+    pickup: str | None = Field(None, min_length=1, max_length=255, description="Alamat atau nama titik jemput")
+    pickup_location: LatLng | None = Field(None, description="Koordinat titik jemput (GPS atau pin di peta)")
+
+    @model_validator(mode="after")
+    def _require_pickup(self) -> "RideRequestCreate":
+        if self.pickup is None and self.pickup_location is None:
+            raise ValueError("Isi `pickup` (teks) atau `pickup_location` (koordinat).")
+        return self
 
 
 class RideRequestDecision(BaseModel):
@@ -153,8 +167,30 @@ class RideRequestOut(BaseModel):
     trip_id: uuid.UUID
     requester_id: uuid.UUID
     pickup: str
+    pickup_location: LatLng | None = None
     status: str
     created_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _collect_pickup_location(cls, data: Any) -> Any:
+        # Model ORM menyimpan koordinat di dua kolom; keluarannya satu objek {lat, lng}.
+        if isinstance(data, dict) or not hasattr(data, "pickup_lat"):
+            return data
+        location = (
+            None
+            if data.pickup_lat is None or data.pickup_lng is None
+            else {"lat": data.pickup_lat, "lng": data.pickup_lng}
+        )
+        return {
+            "request_id": data.request_id,
+            "trip_id": data.trip_id,
+            "requester_id": data.requester_id,
+            "pickup": data.pickup,
+            "pickup_location": location,
+            "status": data.status,
+            "created_at": data.created_at,
+        }
 
 
 class RequesterInfo(BaseModel):
@@ -210,3 +246,55 @@ class RatingOut(BaseModel):
 class ReceivedRatingOut(RatingOut):
     rater_name: str
     trip_departure_time: datetime
+
+
+# ---------- Peta & titik jemput ----------
+
+
+class MapBounds(BaseModel):
+    min_lat: float
+    max_lat: float
+    min_lng: float
+    max_lng: float
+
+
+class MapPickupOut(BaseModel):
+    request_id: uuid.UUID
+    requester_id: uuid.UUID
+    requester_name: str
+    status: Literal["pending", "accepted"]
+    pickup: str
+    location: LatLng | None = Field(description="null bila request hanya berisi teks")
+    is_mine: bool
+
+
+class TripMapOut(BaseModel):
+    trip_id: uuid.UUID
+    status: TripStatus
+    origin: LatLng
+    destination: LatLng
+    route_distance_km: float = Field(description="Jarak garis lurus origin -> destination, bukan jarak jalan")
+    route_geometry: Literal["straight_line"] = "straight_line"
+    bounds: MapBounds = Field(description="Kotak yang memuat rute dan semua titik jemput yang terlihat")
+    pickups: list[MapPickupOut]
+
+
+class PickupOptionOut(BaseModel):
+    kind: Literal["balanced", "at_location", "on_route"]
+    location: LatLng
+    walk_km: float = Field(description="Jarak jalan kaki penumpang dari lokasinya ke titik jemput")
+    driver_detour_km: float = Field(description="Perkiraan tambahan jarak driver (pergi-pulang di luar rute)")
+    along_route_km: float = Field(description="Posisi titik jemput di sepanjang rute dari origin")
+    acceptable: bool = Field(description="false bila detour driver melebihi batas wajar")
+
+
+class PickupSuggestionOut(BaseModel):
+    trip_id: uuid.UUID
+    passenger_location: LatLng
+    route_distance_km: float
+    distance_to_route_km: float
+    max_walk_km: float
+    max_driver_detour_km: float
+    recommended: PickupOptionOut
+    alternatives: list[PickupOptionOut]
+    method: Literal["straight_line_heuristic"] = "straight_line_heuristic"
