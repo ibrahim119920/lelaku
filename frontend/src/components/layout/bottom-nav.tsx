@@ -13,9 +13,7 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
 ];
 
 const HIDE_NAV_ON: RegExp[] = [
-  /^\/trips$/, 
-  // /^\/trips\/new$/, 
-  // /^\/chat\//,      
+  /^\/trips(\/|$)/, 
 ];
 
 function isActive(pathname: string, href: string) {
