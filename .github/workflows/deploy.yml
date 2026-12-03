@@ -1,0 +1,51 @@
+name: Deploy to VM
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pack tracked code
+        run: git archive HEAD backend frontend docs integration-docs changelogs > /tmp/lelaku-code.tar
+
+      - name: Copy code to VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          source: /tmp/lelaku-code.tar
+          target: /tmp/
+
+      - name: Deploy on VM
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            set -e
+            sudo -u lelaku tar -x -f /tmp/lelaku-code.tar -C /srv/lelaku
+            # backend
+            sudo -u lelaku /srv/lelaku/backend/.venv/bin/pip install -q -r /srv/lelaku/backend/requirements.txt
+            sudo -u lelaku /srv/lelaku/backend/.venv/bin/alembic -c /srv/lelaku/backend/alembic.ini upgrade head
+            sudo systemctl restart lelaku-api
+            # frontend (env build-time dibaca dari file di server)
+            set -a; . /srv/lelaku/frontend/.env.production; set +a
+            cd /srv/lelaku/frontend && sudo -u lelaku npm ci --no-audit --no-fund
+            sudo -u lelaku npm run build
+            sudo systemctl restart lelaku-web
+            sleep 8
+            curl -fsS https://api.lelaku.web.id/health
+            curl -fsS https://app.lelaku.web.id/ > /dev/null
+            echo DEPLOY-OK
