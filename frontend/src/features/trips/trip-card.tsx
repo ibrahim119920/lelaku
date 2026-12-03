@@ -20,24 +20,23 @@ export function LocationLink({ label, point }: { label: string; point: LatLng })
 
 export function TripCard({ trip, extra }: { trip: Trip; extra?: React.ReactNode }) {
   return (
-    <article className="card stack">
+    <article className="trip-card">
       <div className="row">
         <strong>{formatDateTime(trip.departure_time)}</strong>
         <StatusBadge label={TRIP_STATUS_LABEL[trip.status]} tone={trip.status} />
       </div>
-      <div className="stack tight">
+      <div className="trip-route">
         <LocationLink label="Asal" point={trip.origin} />
         <LocationLink label="Tujuan" point={trip.destination} />
       </div>
-      <p className="muted">
-        {trip.available_seats} kursi tersedia · {formatRupiah(trip.cost_per_seat)} / kursi
+      <p className="trip-meta">
+        <span>{trip.available_seats} kursi tersedia</span>
+        <strong>{formatRupiah(trip.cost_per_seat)} / kursi</strong>
       </p>
       {extra}
-      <div>
-        <Link className="button secondary" href={`/trips/${trip.trip_id}`}>
-          Lihat detail
-        </Link>
-      </div>
+      <Link className="button" href={`/trips/${trip.trip_id}`}>
+        Lihat detail
+      </Link>
     </article>
   );
 }
