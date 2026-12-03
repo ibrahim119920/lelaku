@@ -311,7 +311,16 @@ async def create_ride_request(
     if await repo.get_active_request(session, trip_id, user_id) is not None:
         raise ConflictError("Kamu sudah punya request yang masih pending atau sudah diterima di trip ini.")
 
-    ride_request = RideRequest(trip_id=trip_id, requester_id=user_id, pickup=data.pickup)
+    location = data.pickup_location
+    # Tanpa teks, pakai koordinat sebagai teks supaya kolom pickup tetap terisi dan bisa dibaca driver.
+    pickup_text = data.pickup if data.pickup is not None else f"{location.lat:.5f},{location.lng:.5f}"
+    ride_request = RideRequest(
+        trip_id=trip_id,
+        requester_id=user_id,
+        pickup=pickup_text,
+        pickup_lat=location.lat if location else None,
+        pickup_lng=location.lng if location else None,
+    )
     repo.add(session, ride_request)
     try:
         await session.commit()
