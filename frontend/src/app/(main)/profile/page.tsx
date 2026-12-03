@@ -14,6 +14,7 @@ const P: Record<string, string> = {
   history: "M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2",
   gear: "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15l1.6 1-2 3.4-1.8-.7a7 7 0 01-1.6.9L15.3 21h-4l-.3-1.4a7 7 0 01-1.6-.9l-1.8.7-2-3.4 1.4-1.2a7 7 0 010-1.8L5.6 11.8l2-3.4 1.8.7a7 7 0 011.6-.9L11.3 7h4",
   help: "M12 21a9 9 0 100-18 9 9 0 000 18zM9.1 9.5a3 3 0 015.8 1c0 2-2.9 2.3-2.9 4M12 17.5h.01",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
 };
 
 function Ico({ n }: { n: keyof typeof P }) {
@@ -83,6 +84,7 @@ export default async function ProfilePage() {
       <div className="menu-group">
         <Row icon="shield" label="Verifikasi Akun" href="/profile/verification" />
         <Row icon="car" label="Kendaraanku" href="/vehicles" />
+        <Row icon="star" label="Rating saya" href="/profile/ratings" />
         <Row icon="history" label="Riwayat" />
       </div>
 
