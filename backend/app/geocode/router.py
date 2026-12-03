@@ -21,4 +21,4 @@ async def geocode(user_id: CurrentUserId, query: str = Query(alias="q", min_leng
     coords = await service.geocode(text)
     if coords is None:
         raise LocationNotFoundError(f'Lokasi "{text}" tidak ditemukan.')
-    return CoordinatesOut(lat=coords[0], lng=coords[1])
+    return CoordinatesOut(lat=coords[0], lng=coords[1], label=coords[2])

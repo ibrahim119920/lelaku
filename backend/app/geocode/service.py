@@ -24,7 +24,14 @@ def _valid(lat: float, lng: float) -> bool:
     return math.isfinite(lat) and math.isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180
 
 
-async def _nominatim_lookup(query: str) -> tuple[float, float] | None:
+def _clean_label(value: object, fallback: str) -> str:
+    if not isinstance(value, str):
+        return fallback
+    label = value.strip()
+    return label[:500] if label else fallback
+
+
+async def _nominatim_lookup(query: str) -> tuple[float, float, str] | None:
     params = {
         "format": "jsonv2",
         "limit": "1",
@@ -47,10 +54,12 @@ async def _nominatim_lookup(query: str) -> tuple[float, float] | None:
         lat, lng = float(results[0]["lat"]), float(results[0]["lon"])
     except (KeyError, TypeError, ValueError):
         return None
-    return (lat, lng) if _valid(lat, lng) else None
+    if not _valid(lat, lng):
+        return None
+    return (lat, lng, _clean_label(results[0].get("display_name"), query))
 
 
-async def _google_lookup(query: str, api_key: str) -> tuple[float, float] | None:
+async def _google_lookup(query: str, api_key: str) -> tuple[float, float, str] | None:
     params = {
         "address": query,
         "key": api_key,
@@ -83,10 +92,12 @@ async def _google_lookup(query: str, api_key: str) -> tuple[float, float] | None
         lat, lng = float(location["lat"]), float(location["lng"])
     except (KeyError, TypeError, ValueError):
         return None
-    return (lat, lng) if _valid(lat, lng) else None
+    if not _valid(lat, lng):
+        return None
+    return (lat, lng, _clean_label(results[0].get("formatted_address"), query))
 
 
-async def geocode(query: str) -> tuple[float, float] | None:
+async def geocode(query: str) -> tuple[float, float, str] | None:
     api_key = get_settings().google_geocoding_api_key.strip()
     if api_key:
         # Selalu coba Google dulu saat key tersedia.

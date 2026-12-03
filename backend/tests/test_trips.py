@@ -39,6 +39,29 @@ async def test_create_trip_computes_total_cost(client):
     assert trip["origin"] == UGM
 
 
+async def test_create_trip_stores_location_labels(client):
+    driver = await make_user(driver_status="verified")
+    vehicle = await make_vehicle(driver)
+    trip = await make_trip(
+        client,
+        driver,
+        vehicle,
+        origin_label="Gerbang UGM, Sleman",
+        destination_label="Malioboro, Yogyakarta",
+    )
+    assert trip["origin_label"] == "Gerbang UGM, Sleman"
+    assert trip["destination_label"] == "Malioboro, Yogyakarta"
+
+    detail = (await client.get(f"/trips/{trip['trip_id']}", headers=auth(driver))).json()
+    assert detail["origin_label"] == "Gerbang UGM, Sleman"
+    assert detail["destination_label"] == "Malioboro, Yogyakarta"
+
+    # Trip lama / klien lama tetap sah walau label tidak dikirim.
+    plain = await make_trip(client, driver, vehicle)
+    assert plain["origin_label"] is None
+    assert plain["destination_label"] is None
+
+
 async def test_create_trip_guards(client):
     unverified = await make_user(driver_status="pending")
     passenger = await make_user()

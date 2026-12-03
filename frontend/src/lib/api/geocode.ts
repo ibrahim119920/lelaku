@@ -1,12 +1,12 @@
-import type { LatLng } from "./types";
+import type { GeocodedLocation } from "./types";
 
 import { ApiError, apiFetch } from "./client";
 
-// Backend memakai Nominatim; kalau kosong dan GOOGLE_GEOCODING_API_KEY di-set,
-// backend otomatis mencoba Google Geocoding. Key tidak pernah ada di browser.
-export async function geocode(query: string): Promise<LatLng> {
+// Backend memakai Google lebih dulu saat GOOGLE_GEOCODING_API_KEY tersedia,
+// lalu Nominatim sebagai fallback. Key tidak pernah ada di browser.
+export async function geocode(query: string): Promise<GeocodedLocation> {
   try {
-    return await apiFetch<LatLng>(`/geocode?q=${encodeURIComponent(query)}`);
+    return await apiFetch<GeocodedLocation>(`/geocode?q=${encodeURIComponent(query)}`);
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 404) {

@@ -14,6 +14,12 @@ Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 **Deskripsi:** Halaman baru `/verification` untuk mengunggah KTP/SIM (JPG/PNG/PDF, maks 5 MB). Setelah unggah, status langsung menjadi terverifikasi dan halaman menautkan ke `/trips/new`. Tautan verifikasi ditambahkan di halaman profil dan form buat perjalanan. `apiFetch` tidak lagi memaksa `Content-Type: application/json` untuk `FormData`. Lint, type-check, 22 unit test, dan production build lulus.
 **File yang terdampak:** frontend/src/app/(main)/verification/page.tsx, frontend/src/features/verification/verification-view.tsx, frontend/src/app/(main)/profile/page.tsx, frontend/src/features/trips/new-trip-view.tsx, frontend/src/lib/api/client.ts
 
+## [2026-12-03] Trip location labels: tampilkan nama asal dan tujuan
+
+**Jenis:** Fitur baru
+**Deskripsi:** Hasil geocoding kini membawa `label` (nama tempat) selain koordinat. Form buat trip dan form ubah trip mengirim `origin_label`/`destination_label` bersama koordinat, sehingga nama tempat tersimpan dan ditampilkan di kartu trip, detail trip, serta daftar permintaan. Trip lama yang belum punya label tetap menampilkan fallback "Asal"/"Tujuan" beserta koordinat. Ditambahkan unit test untuk pengiriman label saat rute berubah; 23 unit test, lint, type-check, dan production build lulus.
+**File yang terdampak:** frontend/src/lib/api/types.ts, frontend/src/lib/api/geocode.ts, frontend/src/lib/trips.ts, frontend/src/features/trips/new-trip-view.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/features/trips/trip-card.tsx, frontend/src/features/join-requests/requests-view.tsx, frontend/tests/unit/vehicles-trips.test.ts
+
 ## [2026-12-03] Integration Testing LL-15: ESLint, Vitest terpisah, dan Playwright E2E
 
 **Jenis:** Test + tooling
@@ -23,19 +29,19 @@ Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 ## [2026-12-02] Risk Detection LL-09: panel perkiraan risiko di detail trip
 
 **Jenis:** Fitur baru
-**Deskripsi:** Detail trip menampilkan kartu "Perkiraan risiko" dari `GET /trips/{trip_id}/risk`: lencana Risiko rendah/sedang/tinggi, saran singkat, daftar faktor penyebab dari model, skor 0–100, versi model, dan catatan bahwa hasilnya perkiraan, bukan jaminan keselamatan. Tipe `TripRisk`/`RiskLevel` dan gaya lencana `risk-*` ditambahkan. Type-check, 22 unit test, dan production build lulus.
+**Deskripsi:** Detail trip menampilkan kartu "Perkiraan risiko" dari `GET /trips/{trip_id}/risk`: lencana Risiko rendah/sedang/tinggi, saran singkat, daftar faktor penyebab dari model, skor 0â€“100, versi model, dan catatan bahwa hasilnya perkiraan, bukan jaminan keselamatan. Tipe `TripRisk`/`RiskLevel` dan gaya lencana `risk-*` ditambahkan. Type-check, 22 unit test, dan production build lulus.
 **File yang terdampak:** frontend/src/features/trips/risk-panel.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/lib/api/types.ts, frontend/src/app/globals.css
 
 ## [2026-12-02] Vehicle & Trip Management LL-07: halaman kendaraan dan ubah trip
 
 **Jenis:** Fitur baru + test
-**Deskripsi:** Halaman baru `/vehicles` (menu “Kendaraan”) untuk menambah, mengubah, dan menghapus kendaraan, dengan konfirmasi sebelum hapus dan state kosong. Form “Buat perjalanan” kini memilih kendaraan dari daftar milik user (bukan mengetik UUID), membatasi jumlah kursi sesuai kapasitas, dan mengarahkan ke `/vehicles` bila belum punya kendaraan. Detail trip menampilkan “Ubah perjalanan” untuk driver pemilik selama trip `published`; hanya field yang berubah yang dikirim ke `PATCH /trips/{trip_id}`, dan bila sudah ada penumpang hanya sisa kursi yang bisa diubah. Helper `lib/vehicles.ts` (normalisasi pelat sama dengan backend) dan `lib/trips.ts` (`buildTripChanges`, `toDateTimeLocal`) diuji dengan 7 unit test baru; seluruh 22 test, type-check, dan production build lulus.
+**Deskripsi:** Halaman baru `/vehicles` (menu â€œKendaraanâ€) untuk menambah, mengubah, dan menghapus kendaraan, dengan konfirmasi sebelum hapus dan state kosong. Form â€œBuat perjalananâ€ kini memilih kendaraan dari daftar milik user (bukan mengetik UUID), membatasi jumlah kursi sesuai kapasitas, dan mengarahkan ke `/vehicles` bila belum punya kendaraan. Detail trip menampilkan â€œUbah perjalananâ€ untuk driver pemilik selama trip `published`; hanya field yang berubah yang dikirim ke `PATCH /trips/{trip_id}`, dan bila sudah ada penumpang hanya sisa kursi yang bisa diubah. Helper `lib/vehicles.ts` (normalisasi pelat sama dengan backend) dan `lib/trips.ts` (`buildTripChanges`, `toDateTimeLocal`) diuji dengan 7 unit test baru; seluruh 22 test, type-check, dan production build lulus.
 **File yang terdampak:** frontend/src/app/(main)/vehicles/page.tsx, frontend/src/app/(main)/layout.tsx, frontend/src/features/vehicles/vehicles-view.tsx, frontend/src/features/trips/new-trip-view.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/lib/api/types.ts, frontend/src/lib/vehicles.ts, frontend/src/lib/trips.ts, frontend/tests/unit/vehicles-trips.test.ts
 
 ## [2026-11-28] Join Request LL-11: daftar dan pembatalan request passenger
 
 **Jenis:** Fitur baru
-**Deskripsi:** Halaman `/requests` kini menampilkan bagian “Permintaan saya” dari `GET /trips/me/requests`, lengkap dengan status `pending`/`accepted`/`rejected`/`cancelled` dan tombol Batalkan untuk request yang masih `pending`. Setelah request dikirim dari detail trip, pengguna diarahkan ke halaman ini untuk melihat status atau membatalkan. Tipe `RideRequestStatus` dan label status diperluas dengan `cancelled`. Frontend test, type-check, dan production build lulus.
+**Deskripsi:** Halaman `/requests` kini menampilkan bagian â€œPermintaan sayaâ€ dari `GET /trips/me/requests`, lengkap dengan status `pending`/`accepted`/`rejected`/`cancelled` dan tombol Batalkan untuk request yang masih `pending`. Setelah request dikirim dari detail trip, pengguna diarahkan ke halaman ini untuk melihat status atau membatalkan. Tipe `RideRequestStatus` dan label status diperluas dengan `cancelled`. Frontend test, type-check, dan production build lulus.
 **File yang terdampak:** frontend/src/lib/api/types.ts, frontend/src/lib/format.ts, frontend/src/features/join-requests/requests-view.tsx, frontend/src/features/trips/trip-detail-view.tsx
 
 ## [2026-11-23] Chat LL-13: tombol chat hanya untuk peserta

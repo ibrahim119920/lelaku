@@ -16,8 +16,11 @@ Alur:
 Response `200`:
 
 ```json
-{ "lat": -7.7713, "lng": 110.3776 }
+{ "lat": -7.7713, "lng": 110.3776, "label": "Universitas Gadjah Mada, Sleman" }
 ```
+
+`label` diambil dari `formatted_address` Google atau `display_name` Nominatim,
+di-trim dan dipotong maksimal 500 karakter.
 
 Error:
 
