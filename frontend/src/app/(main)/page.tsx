@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import Icon from "@/components/ui/icon";
+import HomeLocation from "@/features/home/home-location";
 import { requireCurrentUser } from "@/lib/server/auth";
 
 function getGreeting(): string {
@@ -25,19 +26,8 @@ export default async function HomePage() {
   return (
     <main>
       <section className="home-top">
-        {/* STATIS: belum ada fitur lokasi & notifikasi, jadi hanya tampilan */}
         <div className="home-topbar">
-          <p className="home-location">
-            <span className="home-location-icon">
-              <Icon name="pin" size={20} />
-            </span>
-            <span>
-              <small>Lokasi sekarang</small>
-              <strong>
-                Sleman <Icon name="chevronDown" size={18} />
-              </strong>
-            </span>
-          </p>
+          <HomeLocation />
           <span className="home-bell" aria-hidden="true">
             <Icon name="bell" />
           </span>

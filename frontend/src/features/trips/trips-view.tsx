@@ -12,6 +12,7 @@ import { TripCard } from "@/features/trips/trip-card";
 import { geocode } from "@/lib/api/geocode";
 import type { Trip } from "@/lib/api/types";
 import { useApi } from "@/lib/api/use-api";
+import { loadHomeLocation } from "@/lib/home-location";
 
 const DEFAULT_PATH = "/trips?limit=50";
 const RECENT_KEY = "lelaku_recent_destinations";
@@ -64,6 +65,9 @@ export default function TripsView() {
   const destRef = useRef<HTMLInputElement>(null);
 
   const [destination, setDestination] = useState("");
+  const [originDefault] = useState(() =>
+    typeof window === "undefined" ? "" : (loadHomeLocation()?.city ?? ""),
+  );
   const [recent, setRecent] = useState<string[]>([]);
   const [recentStatus, setRecentStatus] = useState<RecentStatus>("loading");
 
@@ -403,6 +407,7 @@ export default function TripsView() {
               placeholder="titik asal (opsional)"
               autoComplete="off"
               aria-label="Asal, opsional"
+              defaultValue={originDefault}
             />
           </label>
 
