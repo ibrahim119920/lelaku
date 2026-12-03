@@ -5,8 +5,8 @@ const PASSWORD = "lelaku123";
 
 async function loginAsPassenger(page: Page) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(PASSENGER_EMAIL);
-  await page.getByLabel("Kata sandi").fill(PASSWORD);
+  await page.getByLabel("Email", { exact: true }).fill(PASSENGER_EMAIL);
+  await page.getByLabel("Kata sandi", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: /masuk|login/i }).click();
   await page.waitForURL("/");
 }
