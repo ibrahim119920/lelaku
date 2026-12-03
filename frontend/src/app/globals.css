@@ -286,8 +286,16 @@ button.button {
   gap: 1rem;
   margin: 0 auto;
   max-width: 440px;
+  min-height: calc(100vh - 3rem);
   padding: 0;
   width: 100%;
+}
+
+/* Tagline rata bawah, selalu di atas navbar HP. */
+.auth-tagline {
+  margin: auto 0 0;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  text-align: center;
 }
 
 @media (max-width: 640px) {
@@ -299,6 +307,14 @@ button.button {
   .auth-page {
     align-items: start;
     padding: 1rem;
+  }
+
+  .auth-card {
+    min-height: calc(100vh - 2rem);
+  }
+
+  .auth-tagline {
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .site-header {
@@ -405,15 +421,66 @@ button.button {
 }
 
 .request-item {
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  background: #fff;
+  border: 1px solid var(--green-200);
+  border-radius: 20px;
   display: grid;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 8px;
+  padding: 14px 16px;
 }
 
 .request-item p {
   margin: 0;
+}
+
+/* Kepala section ala detail trip: judul + hitungan. */
+.td-sec-head {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.td-sec-head h2 {
+  margin: 0;
+}
+
+.td-count {
+  background: #e7f0dc;
+  border-radius: 999px;
+  color: var(--text-strong);
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 12px;
+}
+
+.td-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.td-list li {
+  align-items: center;
+  background: #f7fbf2;
+  border-radius: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+
+.td-role {
+  background: #e7f0dc;
+  border-radius: 999px;
+  color: var(--text-strong);
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
 }
 
 .chat-log {
@@ -2021,6 +2088,12 @@ main.page-shell:has(.vfx){padding-left:16px !important;padding-right:16px !impor
 .td-btn{flex:1;text-align:center;border:0;border-radius:18px;padding:16px;font-size:16px;font-weight:600;text-decoration:none;background:#cfe1b9;color:var(--text-strong)}
 .td-btn.primary{background:#728156;color:#fff}
 .td-route{background:#fff;border:1px solid var(--green-200);border-radius:20px;padding:14px 16px;display:grid;gap:8px}
+.loc{display:grid;gap:2px}
+.loc-cap{font-weight:300;color:var(--text-muted);font-size:12px}
+.loc-line{display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline}
+.loc-title{color:#000;font-weight:700;text-transform:capitalize}
+.loc-sep{color:#000;font-weight:700}
+.loc-sub{font-weight:300;color:var(--text-muted)}
 .td-h{font-size:20px;margin:6px 4px 0;color:var(--text-strong)}
 .td-tip{background:#e3efd6;border-radius:18px;padding:14px 16px;font-size:14px;color:var(--text-strong)}
 .td-cancel{display:flex;justify-content:space-between;width:100%;border:1.5px solid var(--green-200);background:transparent;border-radius:20px;padding:18px 20px;font-size:17px;font-weight:500;color:var(--text-strong)}

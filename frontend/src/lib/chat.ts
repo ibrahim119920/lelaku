@@ -22,3 +22,23 @@ export function isChatParticipant(
     ) ?? false
   );
 }
+
+const readKey = (tripId: string) => `lelaku-chat-read-${tripId}`;
+
+/** Waktu pesan terakhir yang sudah dibaca user untuk trip ini (ISO string atau null). */
+export function getChatReadAt(tripId: string): string | null {
+  try {
+    return window.localStorage.getItem(readKey(tripId));
+  } catch {
+    return null;
+  }
+}
+
+export function setChatReadAt(tripId: string, sentAt: string): void {
+  try {
+    const prev = window.localStorage.getItem(readKey(tripId));
+    if (!prev || sentAt > prev) window.localStorage.setItem(readKey(tripId), sentAt);
+  } catch {
+    /* abaikan */
+  }
+}

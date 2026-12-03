@@ -31,6 +31,7 @@ from app.trip.schemas import (
     RideRequestCreate,
     RideRequestOut,
     RideRequestWithRequesterOut,
+    SearchTripOut,
     TripCreate,
     TripDetailOut,
     TripMemberOut,
@@ -128,11 +129,16 @@ async def search_trips(
     at_time: time | None,
     limit: int,
     offset: int,
-) -> list[TripOut]:
+) -> list[SearchTripOut]:
     origin = _point_pair(origin_lat, origin_lng, "origin")
     destination = _point_pair(destination_lat, destination_lng, "destination")
     departure_from, departure_to = _search_window(on_date, at_time)
     radius = matching.MATCH_DISTANCE_THRESHOLD_KM
+
+    # Waktu acuan kueri untuk skor: hanya bila tanggal DAN jam diisi.
+    query_time: datetime | None = None
+    if on_date is not None and at_time is not None:
+        query_time = datetime.combine(on_date, at_time, tzinfo=get_settings().tz)
 
     candidates = await repo.find_trip_candidates(
         session,
@@ -142,16 +148,31 @@ async def search_trips(
         origin_box=matching.bounding_box(*origin, radius) if origin else None,
         destination_box=matching.bounding_box(*destination, radius) if destination else None,
     )
-    results = [
-        trip
-        for trip in candidates
-        if (origin is None or matching.haversine_km(*origin, trip.origin_lat, trip.origin_lng) <= radius)
-        and (
-            destination is None
-            or matching.haversine_km(*destination, trip.destination_lat, trip.destination_lng) <= radius
+    scored: list[SearchTripOut] = []
+    for trip in candidates:
+        origin_km = matching.haversine_km(*origin, trip.origin_lat, trip.origin_lng) if origin else None
+        destination_km = (
+            matching.haversine_km(*destination, trip.destination_lat, trip.destination_lng)
+            if destination
+            else None
         )
-    ]
-    return [TripOut.from_model(trip) for trip in results[offset : offset + limit]]
+        if origin_km is not None and origin_km > radius:
+            continue
+        if destination_km is not None and destination_km > radius:
+            continue
+        diff = trip.departure_time - query_time if query_time is not None else None
+        scored.append(
+            SearchTripOut(
+                **TripOut.from_model(trip).model_dump(),
+                origin_distance_km=round(origin_km, 3) if origin_km is not None else None,
+                destination_distance_km=round(destination_km, 3) if destination_km is not None else None,
+                time_diff_minutes=round(abs(diff).total_seconds() / 60, 1) if diff is not None else None,
+                score=matching.match_query(origin_km, destination_km, diff),
+            )
+        )
+    # Kecocokan tertinggi dulu; tanpa skor (tanpa filter) ikut di belakang.
+    scored.sort(key=lambda r: (r.score is None, -(r.score or 0)))
+    return scored[offset : offset + limit]
 
 
 async def recommend_trips(

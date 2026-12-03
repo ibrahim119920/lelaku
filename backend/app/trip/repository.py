@@ -221,6 +221,11 @@ async def get_live_location(session: AsyncSession, trip_id: uuid.UUID, user_id: 
     return await session.get(TripLocation, (trip_id, user_id))
 
 
+async def list_live_locations(session: AsyncSession, trip_id: uuid.UUID) -> list[TripLocation]:
+    stmt = select(TripLocation).where(TripLocation.trip_id == trip_id)
+    return list((await session.execute(stmt)).scalars().all())
+
+
 async def delete_trip_locations(session: AsyncSession, trip_id: uuid.UUID) -> None:
     await session.execute(delete(TripLocation).where(TripLocation.trip_id == trip_id))
 

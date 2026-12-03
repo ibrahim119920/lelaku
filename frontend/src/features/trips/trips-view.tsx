@@ -10,7 +10,7 @@ import SkeletonList from "@/components/ui/skeleton-list";
 import StateMessage from "@/components/ui/state-message";
 import { TripCard } from "@/features/trips/trip-card";
 import { geocode } from "@/lib/api/geocode";
-import type { Trip } from "@/lib/api/types";
+import type { SearchedTrip } from "@/lib/api/types";
 import { useApi } from "@/lib/api/use-api";
 import { loadHomeLocation } from "@/lib/home-location";
 
@@ -59,7 +59,7 @@ function writeRecent(items: string[]) {
 
 export default function TripsView() {
   const [path, setPath] = useState(DEFAULT_PATH);
-  const { data, error, loading, reload } = useApi<Trip[]>(path);
+  const { data, error, loading, reload } = useApi<SearchedTrip[]>(path);
 
   const formRef = useRef<HTMLFormElement>(null);
   const destRef = useRef<HTMLInputElement>(null);
@@ -362,19 +362,31 @@ export default function TripsView() {
       );
     }
 
+    if (!data || data.length === 0) return null;
     return (
       <>
         <div className="results-head">
-          <h2>Hasil pencarian</h2>
-          <p>{data?.length ?? 0} perjalanan ditemukan</p>
+          <h2>Perjalanan serupa</h2>
+          <p>{data.length} perjalanan ditemukan</p>
         </div>
-        {data?.map((trip) => <TripCard key={trip.trip_id} trip={trip} />)}
+        {data.map((trip) => (
+          <TripCard
+            key={trip.trip_id}
+            trip={trip}
+            compact
+            extra={
+              trip.score === null || trip.score === undefined || trip.time_diff_minutes === null ||
+                trip.time_diff_minutes === undefined ? undefined : (
+                <p className="muted">
+                  Kecocokan {Math.round(trip.score * 100)}% · selisih waktu {Math.round(trip.time_diff_minutes)} menit
+                </p>
+              )
+            }
+          />
+        ))}
       </>
     );
   }
-
-  const showAvailable =
-    path === DEFAULT_PATH && !loading && !error && Boolean(data) && (data?.length ?? 0) > 0;
 
   return (
     <main className="search-page">
@@ -474,12 +486,6 @@ export default function TripsView() {
         ) : (
           <>
             {renderRecent()}
-            {showAvailable ? (
-              <>
-                <h2 className="results-title">Perjalanan tersedia</h2>
-                {data?.map((trip) => <TripCard key={trip.trip_id} trip={trip} />)}
-              </>
-            ) : null}
           </>
         )}
         <p className="search-hint">{HINT}</p>

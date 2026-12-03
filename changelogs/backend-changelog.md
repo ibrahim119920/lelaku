@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 
+## [2026-12-04] Skor pencarian relatif ke kueri + subtitle lokasi
+
+**Jenis:** Perbaikan logika + migration
+**Deskripsi:** `GET /trips` kini mengembalikan `score`, `time_diff_minutes`, `origin_distance_km`, `destination_distance_km` yang dihitung terhadap titik/jam yang diketik user (bukan terhadap trip lain), dan hasil diurutkan menurun berdasarkan skor. Sebelumnya UI memakai skor relatif ke hasil teratas sehingga angka tidak berubah walau kueri diganti. Helper baru `matching.match_query`. Test regresi: skor/selisih ikut berubah saat jam kueri digeser. Sekalian: kolom `origin_subtitle`/`destination_subtitle` (migration `0011`), judul/subjudul/kota di respons geocode & reverse.
+**File yang terdampak:** backend/app/trip/matching.py, backend/app/trip/service.py, backend/app/trip/schemas.py, backend/app/trip/router.py, backend/app/trip/models.py, backend/alembic/versions/0011_trip_location_subtitles.py, backend/app/geocode/, backend/tests/test_trips.py, backend/tests/test_geocode.py, frontend/src/lib/api/types.ts, frontend/src/features/trips/trip-card.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/src/features/trips/trips-view.tsx, frontend/src/lib/trips.ts, frontend/tests/unit/vehicles-trips.test.ts, integration-docs/geocode-api.md, integration-docs/trip-api.md
+
 ## [2026-12-04] Lokasi live driver: share posisi saat ongoing, baca untuk peserta
 
 **Jenis:** Fitur baru + migration + test

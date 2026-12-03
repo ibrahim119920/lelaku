@@ -81,7 +81,10 @@ Cari trip berstatus `published` (FR-06). Semua query parameter opsional.
 
 Contoh: `GET /trips?origin_lat=-7.778&origin_lng=110.38&destination_lat=-7.799&destination_lng=110.365&date=2026-10-01&time=07:00`
 
-**Response 200:** array objek Trip, urut `departure_time` paling awal.
+**Response 200:** array objek Trip + kecocokan terhadap kueri, urut `score` tertinggi
+(`null` bila tanpa filter). Field tambahan: `score` (0-1, rata-rata komponen yang
+ada di kueri), `time_diff_minutes` (selisih absolut vs jam kueri; `null` bila jam
+tidak diisi), `origin_distance_km`, `destination_distance_km`.
 
 **Error:**
 

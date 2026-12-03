@@ -127,6 +127,41 @@ async def test_search_by_location_date_and_time(client):
     assert [t["trip_id"] for t in resp.json()] == [later_same_day["trip_id"]]
 
 
+async def test_search_scores_follow_query_not_reference_trip(client):
+    """Regresi: skor & selisih dihitung terhadap kueri user, lalu diurutkan menurun.
+
+    Sebelumnya UI memakai skor relatif ke hasil teratas sehingga angka tidak
+    berubah walau kueri diganti.
+    """
+    driver = await make_user(driver_status="verified")
+    vehicle = await make_vehicle(driver)
+    departure = tomorrow_wib(10)
+    early = await make_trip(client, driver, vehicle, departure=departure)
+    late = await make_trip(client, driver, vehicle, departure=departure + timedelta(hours=1, minutes=30))
+
+    passenger = await make_user()
+    base = {"origin_lat": NEAR_UGM["lat"], "origin_lng": NEAR_UGM["lng"], "date": departure.date().isoformat()}
+
+    resp = await client.get(
+        "/trips", params={**base, "time": departure.time().strftime("%H:%M")}, headers=auth(passenger)
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert [t["trip_id"] for t in body] == [early["trip_id"], late["trip_id"]]
+    assert body[0]["score"] is not None and body[0]["score"] >= body[1]["score"]
+    assert body[0]["time_diff_minutes"] == 0
+    assert body[1]["time_diff_minutes"] == 90
+
+    # Kueri jam digeser -> skor dan selisih ikut berubah.
+    resp2 = await client.get(
+        "/trips", params={**base, "time": (departure + timedelta(hours=1, minutes=30)).time().strftime("%H:%M")},
+        headers=auth(passenger),
+    )
+    body2 = resp2.json()
+    assert [t["trip_id"] for t in body2] == [late["trip_id"], early["trip_id"]]
+    assert body2[0]["time_diff_minutes"] == 0
+
+
 async def test_search_param_validation(client):
     user = await make_user()
     assert (await client.get("/trips", params={"origin_lat": 1}, headers=auth(user))).status_code == 400

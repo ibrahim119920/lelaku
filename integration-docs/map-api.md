@@ -14,7 +14,40 @@ Pembagian kerja:
 | Menyimpan koordinat jemput di request join | Backend, lewat `pickup_location` di [riderequest-api.md](riderequest-api.md) |
 | Data rute dan titik jemput untuk peta | Backend, `GET /trips/{trip_id}/map` |
 | Menghitung titik jemput yang disarankan | Backend, `GET /trips/{trip_id}/pickup-suggestion` |
-| Posisi live driver | Backend, `POST` + `GET /trips/{trip_id}/locations` |
+| Posisi live driver + peserta | Backend, `POST` + `GET /trips/{trip_id}/locations` |
+
+---
+
+## POST /trips/{trip_id}/locations & GET /trips/{trip_id}/locations
+
+Berbagi dan membaca posisi live selama trip `ongoing`. Driver maupun penumpang
+yang diterima boleh POST posisinya (satu baris per pasangan trip–user, update
+diduplikat bila < 3 detik); GET mengembalikan posisi driver beserta daftar
+posisi peserta lain. Hanya untuk partisipan trip; data dihapus saat trip
+selesai/dibatalkan.
+
+**Response 200 GET:**
+
+```json
+{
+  "trip_id": "5f0c2a8e-6f7b-4c1e-9d55-0b6a4b1d2c3e",
+  "status": "ongoing",
+  "driver": { "lat": -7.772, "lng": 110.378, "accuracy_m": 12, "recorded_at": "2026-12-04T10:00:00Z" },
+  "participants": [
+    { "user_id": "a1b2c3d4-0000-4000-8000-000000000002", "lat": -7.775, "lng": 110.38, "accuracy_m": 20, "recorded_at": "2026-12-04T10:00:02Z" }
+  ]
+}
+```
+
+**Error (POST maupun GET):**
+
+| Status | Kapan |
+| --- | --- |
+| 401 | Belum login |
+| 403 | Bukan driver/peserta yang diterima di trip ini |
+| 404 | Trip tidak ditemukan |
+| 409 | Trip tidak berstatus `ongoing` |
+| 422 | `lat`/`lng` di luar rentang, `trip_id` bukan UUID |
 
 ---
 
@@ -63,7 +96,9 @@ Data untuk menggambar satu trip di peta.
 | Driver trip | Semua request `pending` dan `accepted` |
 | Pengguna lain | Hanya request miliknya sendiri; kosong bila tidak punya |
 
-Lokasi penumpang lain tidak pernah dibagikan ke penumpang.
+Titik jemput penumpang lain tidak pernah dibagikan ke penumpang (aturan ini
+khusus titik jemput di endpoint ini; posisi live diatur di bagian
+`POST/GET /trips/{trip_id}/locations` di bawah).
 
 **Error:**
 

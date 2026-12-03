@@ -4,8 +4,8 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, toApiError } from "@/lib/api/client";
-import { getLiveLocations, getTripMap, postDriverLocation } from "@/lib/api/map";
-import type { LatLng, Trip } from "@/lib/api/types";
+import { getLiveLocations, getTripMap, postLiveLocation } from "@/lib/api/map";
+import type { LatLng, ParticipantLocation, Trip } from "@/lib/api/types";
 import { formatDistance, haversineKm } from "@/lib/geo";
 
 const LOC_MS = 500;
@@ -19,6 +19,7 @@ type Props = {
   destination: LatLng;
   destinationLabel: string | null;
   isDriver: boolean;
+  currentUserId: string;
   onEnded: () => void;
 };
 
@@ -27,7 +28,7 @@ function pin(color: string, label: string): string {
     `<div style="display:flex;flex-direction:column;align-items:center">` +
     `<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(52,67,43,.25)">` +
     `<svg width="20" height="20" viewBox="0 0 24 24" fill="${color}"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>` +
-    `</span><span style="margin-top:4px;background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:#34432b;box-shadow:0 4px 16px rgba(52,67,43,.15);white-space:nowrap">${label}</span></div>`
+    `</span><span style="margin-top:4px;background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;color:#34432b;box-shadow:0 4px 16px rgba(52,67,43,.15);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis">${label}</span></div>`
   );
 }
 
@@ -37,14 +38,17 @@ const CAR =
 const RECENTER =
   `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4b5c36" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="#4b5c36"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`;
 
-export default function TripMap({ tripId, origin, originLabel, destination, destinationLabel, isDriver, onEnded }: Props) {
+export default function TripMap({ tripId, origin, originLabel, destination, destinationLabel, isDriver, currentUserId, onEnded }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const driverRef = useRef<import("leaflet").Marker | null>(null);
+  const othersRef = useRef<Map<string, import("leaflet").Marker>>(new Map());
   const watchRef = useRef<number | null>(null);
   const lastPostRef = useRef(0);
   const endedRef = useRef(false);
   const [driver, setDriver] = useState<{ lat: number; lng: number; accuracy_m: number | null; recorded_at: string } | null>(null);
+  const [others, setOthers] = useState<ParticipantLocation[]>([]);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   // Peta + titik statis (sekali).
@@ -94,12 +98,13 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId]);
 
-  // Posisi live driver (500 ms) + status trip (2 dtk).
+  // Posisi live (500 ms): driver + semua peserta yang berbagi.
   useEffect(() => {
     const loc = window.setInterval(async () => {
       try {
         const live = await getLiveLocations(tripId);
         setDriver(live.driver);
+        setOthers((live.participants ?? []).filter((p) => p.user_id !== currentUserId));
         setErr(null);
       } catch (e) {
         const err = toApiError(e);
@@ -126,20 +131,21 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
       window.clearInterval(loc);
       window.clearInterval(st);
     };
-  }, [tripId, onEnded]);
+  }, [tripId, currentUserId, onEnded]);
 
-  // Berbagi lokasi (driver, otomatis selama ongoing).
+  // Berbagi lokasi (driver maupun penumpang, otomatis selama ongoing).
   useEffect(() => {
-    if (!isDriver || !("geolocation" in navigator)) {
-      if (!("geolocation" in navigator)) setErr("Perangkat tidak mendukung GPS.");
+    if (!("geolocation" in navigator)) {
+      setErr("Perangkat tidak mendukung GPS.");
       return;
     }
     const id = navigator.geolocation.watchPosition(
       (pos) => {
+        setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         const now = Date.now();
         if (now - lastPostRef.current < POST_MS) return;
         lastPostRef.current = now;
-        postDriverLocation(tripId, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy ?? undefined).catch(() => {
+        postLiveLocation(tripId, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy ?? undefined).catch(() => {
           setErr("Gagal mengirim lokasi.");
         });
       },
@@ -151,7 +157,7 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
       navigator.geolocation.clearWatch(id);
       watchRef.current = null;
     };
-  }, [isDriver, tripId]);
+  }, [tripId]);
 
   // Marker driver + ikuti.
   useEffect(() => {
@@ -182,7 +188,42 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
     else mapRef.current.flyTo([origin.lat, origin.lng], 14, { duration: 0.8 });
   };
 
-  const distKm = driver ? haversineKm(driver, origin) : null;
+  // Marker peserta lain + posisi sendiri.
+  useEffect(() => {
+    (async () => {
+      if (!mapRef.current) return;
+      const L = (await import("leaflet")).default;
+      const seen = new Set<string>();
+      for (const p of others) {
+        seen.add(p.user_id);
+        const html =
+          `<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#2b6cb0;color:#fff;font-weight:700;font-size:14px;border:2.5px solid #fff;box-shadow:0 4px 16px rgba(52,67,43,.25)">` +
+          `&#128100;</span>`;
+        const m = othersRef.current.get(p.user_id);
+        if (m) m.setLatLng([p.lat, p.lng]);
+        else {
+          othersRef.current.set(
+            p.user_id,
+            L.marker([p.lat, p.lng], {
+              icon: L.divIcon({ html, className: "", iconSize: [30, 30], iconAnchor: [15, 15] }),
+            }).addTo(mapRef.current!),
+          );
+        }
+      }
+      for (const [id, m] of othersRef.current) {
+        if (!seen.has(id)) {
+          m.remove();
+          othersRef.current.delete(id);
+        }
+      }
+    })();
+  }, [others]);
+
+  const distKm = driver && me && !isDriver ? haversineKm(me, driver) : null;
+  const nearestKm =
+    driver && isDriver && others.length > 0
+      ? Math.min(...others.map((p) => haversineKm({ lat: driver.lat, lng: driver.lng }, p)))
+      : null;
 
   const ago = (recorded_at: string) => {
     const s = Math.max(0, Math.round((Date.now() - new Date(recorded_at).getTime()) / 1000));
@@ -239,25 +280,43 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
             {isDriver ? "Tetap buka halaman ini selama perjalanan." : "Temui drivermu di titik jemput."}
           </p>
         </div>
-        {!isDriver ? (
-          <div
-            style={{
-              background: "#e7f0dc",
-              borderRadius: 14,
-              width: 94,
-              height: 64,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 26, fontWeight: 700, color: "#34432b" }}>
-              {distKm === null ? "–" : formatDistance(distKm)}
-            </p>
-            <p style={{ margin: 0, fontSize: 11, color: "#728156" }}>lagi</p>
-          </div>
-        ) : null}
+        <div
+          style={{
+            background: "#e7f0dc",
+            borderRadius: 14,
+            minWidth: 94,
+            height: 64,
+            padding: "0 12px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            flex: "none",
+          }}
+        >
+          <p style={{ margin: 0, fontSize: 21, fontWeight: 700, color: "#34432b", whiteSpace: "nowrap" }}>
+            {!driver
+              ? "–"
+              : isDriver
+                ? nearestKm === null
+                  ? "–"
+                  : formatDistance(nearestKm)
+                : distKm === null
+                  ? "–"
+                  : formatDistance(distKm)}
+          </p>
+          <p style={{ margin: 0, fontSize: 11, color: "#728156" }}>
+            {!driver
+              ? "menunggu"
+              : isDriver
+                ? others.length > 0
+                  ? `dari ${others.length} pnp`
+                  : "penumpang?"
+                : me
+                  ? "darimu"
+                  : "GPS-mu?"}
+          </p>
+        </div>
       </div>
 
       {err ? <p className="form-status error">{err}</p> : null}

@@ -57,10 +57,14 @@ export function RequestList({ tripId, status, onDriverConfirmed, onForbidden, on
   if (loading && !data) return <p className="muted">Memuat permintaan…</p>;
   if (error) return <ErrorNotice error={error} />;
   if (!data) return null;
+  const pendingCount = data.filter((request) => request.status === "pending").length;
 
   return (
     <section className="stack">
-      <h2>Permintaan bergabung</h2>
+      <div className="td-sec-head">
+        <h2>Permintaan bergabung</h2>
+        {data.length > 0 ? <span className="td-count">{pendingCount} menunggu</span> : null}
+      </div>
       {actionError ? <ErrorNotice error={actionError} /> : null}
       {data.length === 0 ? <p className="muted">Belum ada permintaan.</p> : null}
       {data.map((request) => (
