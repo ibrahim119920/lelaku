@@ -24,6 +24,9 @@ __pycache__/
 coverage/
 playwright-report/
 test-results/
+backend/reports/
+frontend/reports/
+ml/reports/pytest-junit.xml
 
 # Local tooling and operating-system files
 .vs/

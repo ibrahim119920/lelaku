@@ -107,7 +107,9 @@ async def test_accept_rejected_when_no_seats(client):
     resp = await client.patch(f"{base}/{r2['request_id']}", json={"status": "accepted"}, headers=auth(driver))
     assert resp.status_code == 409
     # Request baru juga ditolak karena kursi sudah penuh.
-    assert (await _request(client, trip["trip_id"], await make_user())).status_code == 409
+    full = await _request(client, trip["trip_id"], await make_user())
+    assert full.status_code == 409
+    assert full.json()["detail"] == "Kursi trip sudah penuh."
 
 
 async def test_concurrent_accepts_never_oversell(client):

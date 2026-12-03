@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 
+## [2026-12-03] Integration Testing LL-15: test TC-10, seed E2E, dan runner server E2E
+
+**Jenis:** Test + tooling
+**Deskripsi:** Menambahkan test regresi TC-10 untuk `PATCH /profile` dengan nama 1 karakter: respons 422, field `name` dilaporkan, dan data lama tidak berubah. Memperketat test TC-21 agar penolakan pengajuan saat kursi penuh benar-benar memeriksa pesan `Kursi trip sudah penuh.` Menambahkan `backend/scripts/seed_e2e.py` dan `backend/scripts/run_e2e_server.py` untuk Playwright: keduanya menolak database yang bukan khusus E2E/test karena akan menghapus seluruh tabel, lalu mengisi driver, passenger, kendaraan, dan satu trip `published`. Seluruh 134 test backend lulus.
+**File yang terdampak:** backend/tests/test_auth.py, backend/tests/test_riderequests.py, backend/scripts/seed_e2e.py, backend/scripts/run_e2e_server.py, `backend/scripts/__init__.py`
+
 ## [2026-12-02] Risk Detection LL-09: model ML risiko trip dan endpoint inference
 
 **Jenis:** Fitur baru + test
