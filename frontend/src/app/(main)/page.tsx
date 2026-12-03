@@ -62,13 +62,13 @@ export default async function HomePage() {
       <section className="home-section">
         <div className="stack tight">
           <h2>Siap untuk pergi?</h2>
-          <p>Pilih tumpangan atau tawarkan tumpangan ke orang sekitar.</p>
+          <p>Pilih perjalanan atau tawarkan perjalananmu ke orang sekitar.</p>
         </div>
 
         <div className="home-actions">
           <Link className="home-action primary" href="/trips">
             <Icon name="car" />
-            Cari Tumpangan
+            Cari Perjalanan
           </Link>
           <Link className="home-action" href="/trips/new">
             <Icon name="group" />
