@@ -83,6 +83,10 @@ export default function RequestsView() {
     done: "Belum ada perjalanan yang selesai.",
   };
 
+  // Permintaan yang dibatalkan keluar dari Mendatang, pindah ke Selesai.
+  const activeMine = mine.data?.filter((request) => request.status !== "cancelled") ?? [];
+  const cancelledMine = mine.data?.filter((request) => request.status === "cancelled") ?? [];
+
   return (
     <main className="rq">
       <header className="rq-top">
@@ -149,10 +153,10 @@ export default function RequestsView() {
             {mine.loading ? <p className="rq-load">Memuat…</p> : null}
             {mine.error ? <ErrorNotice error={mine.error} /> : null}
             {cancelError ? <ErrorNotice error={cancelError} /> : null}
-            {mine.data && mine.data.length === 0
+            {mine.data && activeMine.length === 0
               ? empty("Kamu belum pernah mengajukan permintaan bergabung.", "/trips", "Cari perjalanan")
               : null}
-            {mine.data?.map((request) => (
+            {activeMine.map((request) => (
               <article className="rq-card" key={request.request_id}>
                 <div className="rq-row">
                   <strong>{formatDateTime(request.trip.departure_time)}</strong>
@@ -189,6 +193,25 @@ export default function RequestsView() {
             ))}
           </section>
         </>
+      ) : null}
+
+      {tab === "done" && cancelledMine.length > 0 ? (
+        <section className="rq-sec">
+          <div className="rq-sec-head"><h2>Permintaan dibatalkan</h2></div>
+          {cancelledMine.map((request) => (
+            <article className="rq-card" key={request.request_id}>
+              <div className="rq-row">
+                <strong>{formatDateTime(request.trip.departure_time)}</strong>
+                <StatusBadge label={REQUEST_STATUS_LABEL[request.status]} tone={request.status} />
+              </div>
+              <LocationLink label="Tujuan" name={request.trip.destination_label} point={request.trip.destination} />
+              <p className="rq-sub">Jemput: {request.pickup}</p>
+              <div className="rq-actions">
+                <Link className="rq-btn" href={`/trips/${request.trip_id}`}>Detail</Link>
+              </div>
+            </article>
+          ))}
+        </section>
       ) : null}
 
       <p className="rq-foot">Jadwal ditampilkan dalam waktu perangkatmu.</p>
