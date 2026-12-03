@@ -298,3 +298,25 @@ class PickupSuggestionOut(BaseModel):
     recommended: PickupOptionOut
     alternatives: list[PickupOptionOut]
     method: Literal["straight_line_heuristic"] = "straight_line_heuristic"
+
+
+# ---------- Lokasi live ----------
+
+
+class LocationUpdate(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0, description="Akurasi GPS dalam meter, bila tersedia")
+
+
+class DriverLocationOut(BaseModel):
+    lat: float
+    lng: float
+    accuracy_m: float | None = None
+    recorded_at: datetime
+
+
+class LiveLocationsOut(BaseModel):
+    trip_id: uuid.UUID
+    status: TripStatus
+    driver: DriverLocationOut | None = Field(description="null bila driver belum membagikan lokasi")

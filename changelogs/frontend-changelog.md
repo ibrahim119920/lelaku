@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada frontend (Next.js) dicatat di file ini.
 
+## [2026-12-04] Peta live driver di detail trip + rating tanpa diri sendiri
+
+**Jenis:** Fitur baru + perbaikan
+**Deskripsi:** Section "Peta live" di detail trip, tampil saat `ongoing` untuk peserta: Leaflet + tile OSM, marker asal/tujuan/tiap titik jemput, marker driver mengikuti posisi (polling lokasi 500 ms, status 2 dtk). Driver berbagi via GPS (`watchPosition`, throttle 3 dtk); penumpang hanya melihat. Teks UI minimal. Rating: daftar target mengecualikan diri sendiri (driver menilai penumpang, penumpang menilai driver) dan status selesai dipertahankan saat halaman dibuka ulang (cek riwayat + 409 dianggap selesai). Type-check dan unit test lulus (26 test).
+**File yang terdampak:** frontend/src/features/trips/trip-map.tsx, frontend/src/lib/api/map.ts, frontend/src/lib/api/types.ts, frontend/src/lib/ratings.ts, frontend/src/features/ratings/rating-panel.tsx, frontend/src/features/trips/trip-detail-view.tsx, frontend/tests/unit/ratings-targets.test.ts, frontend/package.json (leaflet)
+
 ## [2026-12-03] Geocoding lewat backend dengan fallback Google
 
 **Jenis:** Perbaikan

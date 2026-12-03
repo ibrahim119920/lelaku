@@ -1,22 +1,29 @@
 """Data untuk peta trip dan saran titik jemput (dipakai frontend untuk Leaflet/OSM)."""
 
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError
 from app.trip import geometry
 from app.trip import repository as repo
-from app.trip.models import RideRequestStatus, TripStatus
+from app.trip.models import RideRequestStatus, TripLocation, TripStatus
 from app.trip.schemas import (
+    DriverLocationOut,
     LatLng,
+    LiveLocationsOut,
+    LocationUpdate,
     MapBounds,
     MapPickupOut,
     PickupOptionOut,
     PickupSuggestionOut,
     TripMapOut,
 )
-from app.trip.service import get_trip_or_404
+from app.trip.service import get_trip_or_404, is_trip_participant
+
+# Update lebih cepat dari ini dianggap duplikat GPS dan tidak ditulis ulang.
+MIN_UPDATE_INTERVAL_SECONDS = 3
 
 _VISIBLE_STATUSES = {RideRequestStatus.pending.value, RideRequestStatus.accepted.value}
 
@@ -101,3 +108,57 @@ async def suggest_pickup(
         recommended=_option(plan.recommended),
         alternatives=[_option(option) for option in plan.alternatives],
     )
+
+
+async def share_driver_location(
+    session: AsyncSession, user_id: uuid.UUID, trip_id: uuid.UUID, data: LocationUpdate
+) -> DriverLocationOut:
+    """Simpan posisi live driver. Hanya driver, hanya saat trip ongoing."""
+    trip = await get_trip_or_404(session, trip_id)
+    if trip.driver_id != user_id:
+        raise ForbiddenError("Hanya driver yang bisa membagikan lokasi live trip ini.")
+    if trip.status != TripStatus.ongoing:
+        raise ConflictError("Lokasi live hanya dibagikan selama trip berlangsung.")
+    now = datetime.now(timezone.utc)
+    existing = await repo.get_live_location(session, trip_id, user_id)
+    if existing is not None:
+        recorded = existing.recorded_at if existing.recorded_at.tzinfo else existing.recorded_at.replace(
+            tzinfo=timezone.utc
+        )
+        if (now - recorded).total_seconds() < MIN_UPDATE_INTERVAL_SECONDS:
+            return DriverLocationOut(
+                lat=existing.lat, lng=existing.lng, accuracy_m=existing.accuracy_m, recorded_at=recorded
+            )
+        existing.lat = data.lat
+        existing.lng = data.lng
+        existing.accuracy_m = data.accuracy_m
+        existing.recorded_at = now
+        await session.commit()
+        return DriverLocationOut(lat=data.lat, lng=data.lng, accuracy_m=data.accuracy_m, recorded_at=now)
+    location = TripLocation(
+        trip_id=trip_id, user_id=user_id, lat=data.lat, lng=data.lng, accuracy_m=data.accuracy_m, recorded_at=now
+    )
+    session.add(location)
+    await session.commit()
+    return DriverLocationOut(lat=data.lat, lng=data.lng, accuracy_m=data.accuracy_m, recorded_at=now)
+
+
+async def get_live_locations(session: AsyncSession, viewer_id: uuid.UUID, trip_id: uuid.UUID) -> LiveLocationsOut:
+    """Posisi live driver untuk peserta trip. Hanya selama ongoing; driver yang belum berbagi -> null."""
+    trip = await get_trip_or_404(session, trip_id)
+    if not await is_trip_participant(session, trip, viewer_id):
+        raise ForbiddenError("Lokasi live hanya untuk driver dan peserta yang sudah diterima di trip ini.")
+    if trip.status != TripStatus.ongoing:
+        raise ConflictError("Lokasi live hanya tersedia selama trip berlangsung.")
+    row = await repo.get_live_location(session, trip_id, trip.driver_id)
+    driver = (
+        None
+        if row is None
+        else DriverLocationOut(
+            lat=row.lat,
+            lng=row.lng,
+            accuracy_m=row.accuracy_m,
+            recorded_at=row.recorded_at if row.recorded_at.tzinfo else row.recorded_at.replace(tzinfo=timezone.utc),
+        )
+    )
+    return LiveLocationsOut(trip_id=trip.trip_id, status=trip.status, driver=driver)

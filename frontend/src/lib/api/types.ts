@@ -127,3 +127,37 @@ export type Rating = {
   role_context: RatingRoleContext;
   score: number;
 };
+
+export type MapPickup = {
+  request_id: string;
+  requester_id: string;
+  requester_name: string;
+  status: string;
+  pickup: string;
+  location: LatLng | null;
+  is_mine: boolean;
+};
+
+export type TripMapData = {
+  trip_id: string;
+  status: TripStatus;
+  origin: LatLng;
+  destination: LatLng;
+  route_distance_km: number;
+  route_geometry: "straight_line";
+  bounds: { min_lat: number; max_lat: number; min_lng: number; max_lng: number };
+  pickups: MapPickup[];
+};
+
+export type DriverLocation = {
+  lat: number;
+  lng: number;
+  accuracy_m: number | null;
+  recorded_at: string;
+};
+
+export type LiveLocations = {
+  trip_id: string;
+  status: TripStatus;
+  driver: DriverLocation | null;
+};

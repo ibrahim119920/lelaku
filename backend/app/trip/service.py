@@ -307,6 +307,9 @@ async def update_trip_status(
         await repo.cancel_pending_requests(session, trip.trip_id)
     if new_status == TripStatus.cancelled:
         await repo.cancel_trip_members(session, trip.trip_id)
+    if new_status in {TripStatus.completed, TripStatus.cancelled}:
+        # Lokasi live tidak disimpan sebagai riwayat; hapus saat trip berakhir.
+        await repo.delete_trip_locations(session, trip.trip_id)
     await session.commit()
     return TripOut.from_model(trip)
 

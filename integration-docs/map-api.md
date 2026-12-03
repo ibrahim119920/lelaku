@@ -14,6 +14,7 @@ Pembagian kerja:
 | Menyimpan koordinat jemput di request join | Backend, lewat `pickup_location` di [riderequest-api.md](riderequest-api.md) |
 | Data rute dan titik jemput untuk peta | Backend, `GET /trips/{trip_id}/map` |
 | Menghitung titik jemput yang disarankan | Backend, `GET /trips/{trip_id}/pickup-suggestion` |
+| Posisi live driver | Backend, `POST` + `GET /trips/{trip_id}/locations` |
 
 ---
 

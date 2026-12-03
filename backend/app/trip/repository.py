@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import DriverProfile, User, Vehicle
@@ -11,6 +11,7 @@ from app.trip.models import (
     RideRequest,
     RideRequestStatus,
     Trip,
+    TripLocation,
     TripMember,
     TripMemberStatus,
     TripStatus,
@@ -211,6 +212,17 @@ async def cancel_trip_members(session: AsyncSession, trip_id: uuid.UUID) -> None
         .where(TripMember.trip_id == trip_id, TripMember.status == TripMemberStatus.active.value)
         .values(status=TripMemberStatus.cancelled.value)
     )
+
+
+# ---------- Lokasi live ----------
+
+
+async def get_live_location(session: AsyncSession, trip_id: uuid.UUID, user_id: uuid.UUID) -> TripLocation | None:
+    return await session.get(TripLocation, (trip_id, user_id))
+
+
+async def delete_trip_locations(session: AsyncSession, trip_id: uuid.UUID) -> None:
+    await session.execute(delete(TripLocation).where(TripLocation.trip_id == trip_id))
 
 
 # ---------- Rating ----------

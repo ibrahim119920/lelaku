@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada backend (FastAPI) dicatat di file ini.
 
+## [2026-12-04] Lokasi live driver: share posisi saat ongoing, baca untuk peserta
+
+**Jenis:** Fitur baru + migration + test
+**Deskripsi:** Tabel baru `trip_locations` (migration `0010`, PK komposit trip+user, satu baris terakhir per pasangan, bukan riwayat). `POST /trips/{trip_id}/locations` menyimpan posisi driver, hanya driver dan hanya saat `ongoing` (403/409 bila tidak); update < 3 detik dideduplikasi. `GET /trips/{trip_id}/locations` mengembalikan posisi terakhir driver (`null` bila belum berbagi), hanya untuk driver dan member aktif, hanya saat `ongoing`. Baris lokasi dihapus otomatis saat trip `completed`/`cancelled`. 11 test baru; seluruh 182 test backend lulus.
+**File yang terdampak:** backend/app/trip/models.py, backend/app/trip/schemas.py, backend/app/trip/repository.py, backend/app/trip/map_service.py, backend/app/trip/service.py, backend/app/trip/router.py, backend/app/models.py, backend/alembic/versions/0010_trip_live_locations.py, backend/tests/test_liveloc.py, integration-docs/map-api.md
+
 ## [2026-12-03] Peta & titik jemput: koordinat jemput, data peta trip, dan saran titik jemput
 
 **Jenis:** Fitur baru + migration + test

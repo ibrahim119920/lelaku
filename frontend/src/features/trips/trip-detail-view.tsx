@@ -8,6 +8,7 @@ import { ErrorNotice, StatusBadge } from "@/components/ui/error-notice";
 import { RequestList } from "@/features/join-requests/request-list";
 import { RatingPanel } from "@/features/ratings/rating-panel";
 import { RiskPanel } from "@/features/trips/risk-panel";
+import TripMap from "@/features/trips/trip-map";
 import { LocationLink, TripCard } from "@/features/trips/trip-card";
 import { ApiError, apiFetch, jsonBody, toApiError } from "@/lib/api/client";
 import { geocode } from "@/lib/api/geocode";
@@ -159,6 +160,18 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
         <LocationLink label="Tujuan" name={detail.destination_label} point={detail.destination} />
         <p className="td-sub">Berangkat: {formatDateTime(detail.departure_time)}</p>
       </section>
+
+      {detail.status === "ongoing" && canChat ? (
+        <TripMap
+          tripId={tripId}
+          origin={detail.origin}
+          originLabel={detail.origin_label}
+          destination={detail.destination}
+          destinationLabel={detail.destination_label}
+          isDriver={detail.driver.user_id === currentUserId}
+          onEnded={refreshTrip}
+        />
+      ) : null}
 
       <h2 className="td-h">Informasi risiko</h2>
       <RiskPanel tripId={tripId} />

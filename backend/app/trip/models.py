@@ -162,6 +162,28 @@ class RatingRoleContext(str, enum.Enum):
     passenger_to_driver = "passenger_to_driver"
 
 
+class TripLocation(Base):
+    """Posisi live terakhir per (trip, user). Satu baris per pasangan; dihapus saat trip selesai/dibatalkan."""
+
+    __tablename__ = "trip_locations"
+    __table_args__ = (
+        CheckConstraint("lat BETWEEN -90 AND 90", name="live_lat_range"),
+        CheckConstraint("lng BETWEEN -180 AND 180", name="live_lng_range"),
+        CheckConstraint("accuracy_m IS NULL OR accuracy_m >= 0", name="live_accuracy_non_negative"),
+    )
+
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("trips.trip_id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True
+    )
+    lat: Mapped[float] = mapped_column(Float)
+    lng: Mapped[float] = mapped_column(Float)
+    accuracy_m: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Rating(Base):
     __tablename__ = "ratings"
     __table_args__ = (

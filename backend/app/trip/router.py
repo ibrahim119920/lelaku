@@ -8,6 +8,9 @@ from app.trip import map_service, service
 from app.trip.models import RatingRoleContext, RideRequestStatus, TripStatus
 from app.trip.schemas import (
     JoinedTripOut,
+    LiveLocationsOut,
+    LocationUpdate,
+    DriverLocationOut,
     MyRideRequestOut,
     PickupSuggestionOut,
     RatingCreate,
@@ -108,6 +111,18 @@ async def get_pickup_suggestion(
     lng: float = Query(..., ge=-180, le=180),
 ):
     return await map_service.suggest_pickup(session, user_id, trip_id, lat, lng)
+
+
+@trips_router.post("/{trip_id}/locations", response_model=DriverLocationOut)
+async def share_live_location(
+    trip_id: uuid.UUID, data: LocationUpdate, session: DbSession, user_id: CurrentUserId
+):
+    return await map_service.share_driver_location(session, user_id, trip_id, data)
+
+
+@trips_router.get("/{trip_id}/locations", response_model=LiveLocationsOut)
+async def get_live_locations(trip_id: uuid.UUID, session: DbSession, user_id: CurrentUserId):
+    return await map_service.get_live_locations(session, user_id, trip_id)
 
 
 @trips_router.patch("/{trip_id}", response_model=TripOut)
