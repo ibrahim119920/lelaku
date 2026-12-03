@@ -5,22 +5,21 @@ import { useState } from "react";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { apiFetch, jsonBody, toApiError, type ApiError } from "@/lib/api/client";
 import type { Rating, TripMember } from "@/lib/api/types";
+import { ratingTargets } from "@/lib/ratings";
 
-type Props = { tripId: string; members: TripMember[] };
+type Props = { tripId: string; members: TripMember[]; meId: string };
 
 const LABEL: Record<number, string> = { 1: "Buruk", 2: "Kurang", 3: "Cukup", 4: "Baik", 5: "Sangat baik" };
 
-/**
- * Rating dua arah (FR-15). Frontend belum punya user_id sendiri, jadi role_context
- * diturunkan dari peran penerima; server yang memvalidasi apakah pasangan ini sah
- * (mis. merating diri sendiri ditolak 400).
- */
-export function RatingPanel({ tripId, members }: Props) {
+/** Driver menilai penumpang; penumpang menilai driver. Diri sendiri tidak ditampilkan. */
+export function RatingPanel({ tripId, members, meId }: Props) {
+  const targets = ratingTargets(members, meId);
   return (
     <section className="rt">
       <h2>Beri rating</h2>
       <p className="rt-lead">Perjalanan sudah selesai. Nilai anggota yang ikut bersamamu.</p>
-      {members.map((member) => (
+      {targets.length === 0 ? <p className="rt-lead">Tidak ada yang bisa dinilai.</p> : null}
+      {targets.map((member) => (
         <RatingRow key={member.user_id} tripId={tripId} member={member} />
       ))}
     </section>

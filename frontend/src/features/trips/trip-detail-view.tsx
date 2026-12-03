@@ -209,7 +209,7 @@ export default function TripDetailView({ currentUserId }: { currentUserId: strin
 
       {detail.status === "completed" && members.data ? (
         <section className="card">
-          <RatingPanel tripId={tripId} members={members.data} />
+          <RatingPanel tripId={tripId} members={members.data} meId={currentUserId} />
         </section>
       ) : null}
 
