@@ -49,8 +49,10 @@ class Trip(Base):
     )
     origin_lat: Mapped[float] = mapped_column(Float)
     origin_lng: Mapped[float] = mapped_column(Float)
+    origin_label: Mapped[str | None] = mapped_column(String(500), default=None)
     destination_lat: Mapped[float] = mapped_column(Float)
     destination_lng: Mapped[float] = mapped_column(Float)
+    destination_label: Mapped[str | None] = mapped_column(String(500), default=None)
     departure_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     available_seats: Mapped[int] = mapped_column(Integer)
     status: Mapped[TripStatus] = mapped_column(
