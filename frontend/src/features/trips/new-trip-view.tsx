@@ -54,69 +54,74 @@ export default function NewTripView() {
       setSubmitting(false);
     }
   }
-
   return (
-    <main className="page-shell">
-      <section className="card">
-        <p>
-          <Link className="text-link" href="/trips">
-            ← Kembali ke perjalanan
-          </Link>
-        </p>
-        <h1>Buat perjalanan</h1>
-        <p className="muted">
-          Bagikan rencana perjalananmu dengan calon teman seperjalanan. Hanya driver
-          terverifikasi yang bisa mempublikasikan perjalanan.{" "}
-          <Link className="text-link" href="/verification">
-            Verifikasi driver
-          </Link>
-          .
+    <main className="np">
+        <header className="np-top">
+        <Link className="np-back" href="/trips" aria-label="Kembali">←</Link>
+        <h1>Buat Perjalanan</h1>
+        <span />
+        </header>
+
+      <form className="np-sheet" onSubmit={handleSubmit}>
+        <p className="np-lead">
+          Bagikan rencana perjalananmu. Hanya driver terverifikasi yang bisa mempublikasikan perjalanan.
         </p>
 
-        <form className="form-grid" onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="origin">Titik keberangkatan</label>
-            <input id="origin" name="origin" type="text" required />
+        <div className="np-route">
+          <div className="np-point">
+            <span className="np-dot" aria-hidden="true">●</span>
+            <div className="np-field">
+              <label htmlFor="origin">Titik Keberangkatan</label>
+              <input id="origin" name="origin" type="text" placeholder="Contoh: Sleman, Yogyakarta" required />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="destination">Tujuan</label>
-            <input id="destination" name="destination" type="text" required />
+          <div className="np-point">
+            <span className="np-dot" aria-hidden="true">↓</span>
+            <div className="np-field">
+              <label htmlFor="destination">Tujuan</label>
+              <input id="destination" name="destination" type="text" placeholder="Contoh: UGM kampus" required />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="departure">Waktu keberangkatan</label>
-            <input id="departure" name="departure" type="datetime-local" required />
-          </div>
-          <div className="field">
-            <label htmlFor="vehicle_id">Kendaraan</label>
-            {vehicles.data && vehicles.data.length > 0 ? (
-              <select
-                id="vehicle_id"
-                name="vehicle_id"
-                value={selected?.vehicle_id ?? ""}
-                onChange={(event) => setVehicleId(event.target.value)}
-                required
-              >
-                {vehicles.data.map((vehicle) => (
-                  <option key={vehicle.vehicle_id} value={vehicle.vehicle_id}>
-                    {vehicleLabel(vehicle)}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <p className="muted">
-                {vehicles.loading ? "Memuat kendaraan…" : "Kamu belum punya kendaraan. "}
-                {!vehicles.loading ? (
-                  <Link className="text-link" href="/vehicles">
-                    Tambah kendaraan dulu
-                  </Link>
-                ) : null}
-              </p>
-            )}
-            {vehicles.error ? <ErrorNotice error={vehicles.error} /> : null}
-          </div>
-          <div className="field">
+        </div>
+
+        <div className="np-box">
+          <label htmlFor="departure">Waktu keberangkatan</label>
+          <input id="departure" name="departure" type="datetime-local" required />
+        </div>
+
+        <div className="np-box">
+          <label htmlFor="vehicle_id">Kendaraan</label>
+          {vehicles.data && vehicles.data.length > 0 ? (
+            <select
+              id="vehicle_id"
+              name="vehicle_id"
+              value={selected?.vehicle_id ?? ""}
+              onChange={(event) => setVehicleId(event.target.value)}
+              required
+            >
+              {vehicles.data.map((vehicle) => (
+                <option key={vehicle.vehicle_id} value={vehicle.vehicle_id}>
+                  {vehicleLabel(vehicle)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="np-muted">
+              {vehicles.loading ? "Memuat kendaraan…" : "Kamu belum punya kendaraan. "}
+              {!vehicles.loading ? (
+                <Link className="text-link" href="/vehicles/new">
+                  Tambah kendaraan dulu
+                </Link>
+              ) : null}
+            </p>
+          )}
+          {vehicles.error ? <ErrorNotice error={vehicles.error} /> : null}
+        </div>
+
+        <div className="np-two">
+          <div className="np-box">
             <label htmlFor="available_seats">
-              Jumlah kursi{selected ? ` (maks. ${selected.capacity})` : ""}
+              Kursi{selected ? ` (maks. ${selected.capacity})` : ""}
             </label>
             <input
               id="available_seats"
@@ -129,16 +134,18 @@ export default function NewTripView() {
               required
             />
           </div>
-          <div className="field">
-            <label htmlFor="cost_per_seat">Biaya per kursi (Rp)</label>
+          <div className="np-box">
+            <label htmlFor="cost_per_seat">Biaya / kursi (Rp)</label>
             <input id="cost_per_seat" name="cost_per_seat" type="number" min={0} step={1000} defaultValue={0} required />
           </div>
-          {error ? <ErrorNotice error={error} /> : null}
-          <button className="button" type="submit" disabled={submitting || !selected}>
-            {submitting ? "Memproses…" : "Publikasikan perjalanan"}
-          </button>
-        </form>
-      </section>
+        </div>
+
+        {error ? <ErrorNotice error={error} /> : null}
+
+        <button className="np-submit" type="submit" disabled={submitting || !selected}>
+          {submitting ? "Memproses…" : "Publikasikan perjalanan →"}
+        </button>
+      </form>
     </main>
   );
 }
