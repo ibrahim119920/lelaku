@@ -97,3 +97,34 @@ async def test_verified_driver_can_publish_trip(client, tmp_path, monkeypatch):
         headers=auth(user_id),
     )
     assert resp.status_code == 201, resp.text
+
+
+async def test_identity_upload_marks_passenger_verified(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "upload_dir", str(tmp_path))
+    user_id = await make_user()
+
+    resp = await client.post(
+        "/verification/identity",
+        files={"document": ("ktp.jpg", JPEG, "image/jpeg")},
+        headers=auth(user_id),
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["status"] == "verified"
+
+    async with SessionLocal() as session:
+        user = await session.get(User, user_id)
+        profile = await session.get(DriverProfile, user_id)
+    assert user.identity_status == "verified"
+    # Verifikasi penumpang tidak membuat profil driver.
+    assert profile is None
+
+
+async def test_identity_without_document_still_verified(client):
+    user_id = await make_user()
+    resp = await client.post("/verification/identity", headers=auth(user_id))
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["status"] == "verified"
+
+    async with SessionLocal() as session:
+        user = await session.get(User, user_id)
+    assert user.identity_status == "verified"

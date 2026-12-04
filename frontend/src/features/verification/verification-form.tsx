@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { toApiError } from "@/lib/api/client";
 import { submitVerification } from "./verification-api";
 
 const MAX = 5 * 1024 * 1024;
@@ -69,8 +70,14 @@ export default function VerificationForm() {
     setLoading(true);
     try {
       await submitVerification({ role, name: name.trim(), nik, sim, ktp });
-    } catch {
-      setNotice({ error: true, title: "Layanan sedang bermasalah", desc: "Verifikasi belum bisa diproses. Coba lagi nanti." });
+      setNotice({
+        title: "Verifikasi berhasil",
+        desc: isDriver
+          ? "Akunmu sekarang terverifikasi sebagai driver. Kamu bisa mempublikasikan perjalanan."
+          : "Identitasmu sekarang terverifikasi. Kamu bisa bergabung ke perjalanan.",
+      });
+    } catch (err) {
+      setNotice({ error: true, title: "Verifikasi gagal", desc: toApiError(err).message });
     } finally {
       setLoading(false);
     }
