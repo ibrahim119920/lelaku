@@ -25,16 +25,7 @@ def _envelope(user) -> UserDataEnvelope:
     return UserDataEnvelope(data=PublicUser.model_validate(user))
 
 
-@auth_router.post("/register", response_model=UserDataEnvelope, status_code=status.HTTP_201_CREATED)
-async def register(data: RegisterRequest, response: Response, session: DbSession):
-    _no_store(response)
-    return _envelope(await service.register(session, data))
-
-
-@auth_router.post("/login", response_model=UserDataEnvelope)
-async def login(data: LoginRequest, response: Response, session: DbSession):
-    _no_store(response)
-    user, token, _expires_at = await service.login(session, data)
+def _set_session_cookie(response: Response, token: str) -> None:
     settings = get_settings()
     # Produksi memakai subdomain terpisah (app.* vs api.*) dalam satu domain
     # induk: cookie diikat ke COOKIE_DOMAIN agar dibaca keduanya (first-party
@@ -50,6 +41,21 @@ async def login(data: LoginRequest, response: Response, session: DbSession):
         domain=cookie_domain,
         path="/",
     )
+
+
+@auth_router.post("/register", response_model=UserDataEnvelope, status_code=status.HTTP_201_CREATED)
+async def register(data: RegisterRequest, response: Response, session: DbSession):
+    _no_store(response)
+    user, token, _expires_at = await service.register(session, data)
+    _set_session_cookie(response, token)
+    return _envelope(user)
+
+
+@auth_router.post("/login", response_model=UserDataEnvelope)
+async def login(data: LoginRequest, response: Response, session: DbSession):
+    _no_store(response)
+    user, token, _expires_at = await service.login(session, data)
+    _set_session_cookie(response, token)
     return _envelope(user)
 
 

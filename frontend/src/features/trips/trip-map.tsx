@@ -67,9 +67,6 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
         [origin.lat, origin.lng],
         [destination.lat, destination.lng],
       ];
-      // Garis rute (model garis lurus backend).
-      L.polyline(pts, { color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(map);
-      L.polyline(pts, { color: "#34432b", weight: 4 }).addTo(map);
       const add = (p: LatLng, color: string, label: string) => {
         L.marker([p.lat, p.lng], {
           icon: L.divIcon({ html: pin(color, label), className: "", iconSize: [30, 62], iconAnchor: [15, 30] }),
@@ -100,22 +97,38 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
 
   // Posisi live (500 ms): driver + semua peserta yang berbagi.
   useEffect(() => {
-    const loc = window.setInterval(async () => {
+    let cancelled = false;
+    let inFlight = false;
+    let locTimer: number | null = null;
+    const scheduleNext = () => {
+      if (!cancelled) locTimer = window.setTimeout(pollLoc, LOC_MS);
+    };
+    const pollLoc = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
       try {
         const live = await getLiveLocations(tripId);
-        setDriver(live.driver);
-        setOthers((live.participants ?? []).filter((p) => p.user_id !== currentUserId));
-        setErr(null);
-      } catch (e) {
-        const err = toApiError(e);
-        if ([403, 404, 409].includes(err.status) && !endedRef.current) {
-          endedRef.current = true;
-          onEnded();
-        } else {
-          setErr("Peta belum bisa dimuat.");
+        if (!cancelled) {
+          setDriver(live.driver);
+          setOthers((live.participants ?? []).filter((p) => p.user_id !== currentUserId));
+          setErr(null);
         }
+      } catch (e) {
+        if (!cancelled) {
+          const err = toApiError(e);
+          if ([403, 404, 409].includes(err.status) && !endedRef.current) {
+            endedRef.current = true;
+            onEnded();
+          } else {
+            setErr("Peta belum bisa dimuat.");
+          }
+        }
+      } finally {
+        inFlight = false;
+        scheduleNext();
       }
-    }, LOC_MS);
+    };
+    scheduleNext();
     const st = window.setInterval(async () => {
       try {
         const t = await apiFetch<Trip>(`/trips/${tripId}`);
@@ -128,7 +141,8 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
       }
     }, STATUS_MS);
     return () => {
-      window.clearInterval(loc);
+      cancelled = true;
+      if (locTimer !== null) window.clearTimeout(locTimer);
       window.clearInterval(st);
     };
   }, [tripId, currentUserId, onEnded]);
@@ -149,7 +163,9 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
           setErr("Gagal mengirim lokasi.");
         });
       },
-      () => setErr("Izin lokasi ditolak."),
+      (e) => {
+        if (e.code === 1) setErr("Izin lokasi ditolak.");
+      },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 },
     );
     watchRef.current = id;
@@ -184,7 +200,7 @@ export default function TripMap({ tripId, origin, originLabel, destination, dest
   const recenter = async () => {
     const L = (await import("leaflet")).default;
     if (!mapRef.current) return;
-    if (driver) mapRef.current.flyTo([driver.lat, driver.lng], 15, { duration: 0.8 });
+    if (driver) mapRef.current.flyTo([driver.lat, driver.lng], 16, { duration: 0.8 });
     else mapRef.current.flyTo([origin.lat, origin.lng], 14, { duration: 0.8 });
   };
 

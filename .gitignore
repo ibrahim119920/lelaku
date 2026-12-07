@@ -43,3 +43,9 @@ backend/uploads/
 __pycache__/
 *.pyc
 .venv/
+
+# Skrip & rekaman demo lokal
+frontend/demo*.mp4
+frontend/demo/
+frontend/demo-videos/
+frontend/playwright.demo.config.ts

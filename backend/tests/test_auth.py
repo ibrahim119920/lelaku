@@ -42,6 +42,26 @@ async def test_register_returns_public_user_without_secrets(client):
     assert resp.headers["cache-control"] == "no-store"
 
 
+async def test_register_sets_httponly_cookie_and_authenticates_immediately(client):
+    resp = await register(client)
+    assert resp.status_code == 201
+
+    set_cookie = resp.headers["set-cookie"].lower()
+    assert f"{COOKIE}=" in set_cookie
+    assert "httponly" in set_cookie and "samesite=lax" in set_cookie and "path=/" in set_cookie
+
+    raw_token = resp.cookies[COOKIE]
+    async with SessionLocal() as session:
+        stored = (await session.scalars(select(UserSession))).all()
+    assert len(stored) == 1
+    assert stored[0].session_token_hash == hash_session_token(raw_token)
+    assert stored[0].session_token_hash != raw_token
+
+    me = await client.get("/auth/me")
+    assert me.status_code == 200
+    assert me.json()["data"]["email"] == "naya@example.com"
+
+
 async def test_register_stores_argon2_hash_not_plain_password(client):
     await register(client)
     async with SessionLocal() as session:
@@ -120,9 +140,9 @@ async def test_login_sets_httponly_cookie_and_stores_only_hash(client):
     raw_token = resp.cookies[COOKIE]
     async with SessionLocal() as session:
         stored = (await session.scalars(select(UserSession))).all()
-    assert len(stored) == 1
-    assert stored[0].session_token_hash == hash_session_token(raw_token)
-    assert stored[0].session_token_hash != raw_token  # token mentah tidak disimpan
+    assert len(stored) == 2
+    login_session = next(s for s in stored if s.session_token_hash == hash_session_token(raw_token))
+    assert login_session.session_token_hash != raw_token  # token mentah tidak disimpan
 
 
 async def test_login_wrong_password_and_unknown_email_look_identical(client):
@@ -176,7 +196,9 @@ async def test_logout_revokes_session_server_side(client):
     replay = await client.get("/auth/me", headers={"Cookie": f"{COOKIE}={raw_token}"})
     assert replay.status_code == 401
     async with SessionLocal() as session:
-        stored = await session.scalar(select(UserSession))
+        stored = await session.scalar(
+            select(UserSession).where(UserSession.session_token_hash == hash_session_token(raw_token))
+        )
     assert stored.revoked_at is not None
 
 

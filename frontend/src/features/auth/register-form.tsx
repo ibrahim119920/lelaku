@@ -60,7 +60,6 @@ export default function RegisterForm() {
   });
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [formError, setFormError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateField(field: RegisterField, value: string) {
@@ -72,7 +71,6 @@ export default function RegisterForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
-    setSuccessMessage("");
 
     const input: RegisterInput = {
       name: form.name.trim(),
@@ -94,9 +92,7 @@ export default function RegisterForm() {
         method: "POST",
         body: JSON.stringify(input),
       });
-      setForm({ name: "", email: "", phone: "", password: "" });
-      setErrors({});
-      setSuccessMessage("Akun berhasil dibuat. Silakan masuk dengan akunmu.");
+      window.location.assign("/");
     } catch (error) {
       setErrors(getServerFieldErrors(error));
       setFormError(
@@ -193,14 +189,6 @@ export default function RegisterForm() {
         {formError ? (
           <p className="form-status error" role="alert">
             {formError}
-          </p>
-        ) : null}
-        {successMessage ? (
-          <p className="form-status success" role="status">
-            {successMessage}{" "}
-            <Link className="text-link" href="/login">
-              Login
-            </Link>
           </p>
         ) : null}
 

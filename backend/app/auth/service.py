@@ -24,7 +24,8 @@ def _email_taken() -> ApiError:
     return ApiError(_EMAIL_TAKEN.status_code, _EMAIL_TAKEN.code, _EMAIL_TAKEN.message)
 
 
-async def register(session: AsyncSession, data: RegisterRequest) -> User:
+async def register(session: AsyncSession, data: RegisterRequest) -> tuple[User, str, datetime]:
+    """Mendaftar akun baru dan langsung membuat sesi aktif (user, token mentah, waktu kedaluwarsa)."""
     email = str(data.email).strip().lower()
     if await repo.email_exists(session, email):
         raise _email_taken()
@@ -38,6 +39,15 @@ async def register(session: AsyncSession, data: RegisterRequest) -> User:
     )
     repo.add_user(session, user)
     try:
+        await session.flush()
+        token = generate_session_token()
+        expires_at = datetime.now(UTC) + timedelta(seconds=get_settings().session_ttl_seconds)
+        repo.add_session(
+            session,
+            token_hash=hash_session_token(token),
+            user_id=user.user_id,
+            expires_at=expires_at,
+        )
         await session.commit()
     except IntegrityError as error:
         # Dua register bersamaan dengan email sama lolos pengecekan di atas;
@@ -47,7 +57,7 @@ async def register(session: AsyncSession, data: RegisterRequest) -> User:
             raise _email_taken() from error
         raise
     await session.refresh(user)
-    return user
+    return user, token, expires_at
 
 
 async def login(session: AsyncSession, data: LoginRequest) -> tuple[User, str, datetime]:
