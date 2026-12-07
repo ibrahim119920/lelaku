@@ -49,3 +49,7 @@ frontend/demo*.mp4
 frontend/demo/
 frontend/demo-videos/
 frontend/playwright.demo.config.ts
+
+# Laporan kualitas & keamanan lokal
+lighthouse-reports/
+zap-reports/

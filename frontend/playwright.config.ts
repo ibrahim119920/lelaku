@@ -50,6 +50,7 @@ export default defineConfig({
         NEXT_PUBLIC_API_BASE_URL: apiURL,
         BACKEND_API_URL: apiURL,
         NEXT_PUBLIC_APP_URL: baseURL,
+        NEXT_PUBLIC_ENABLE_SW: "true",
       },
     },
   ],

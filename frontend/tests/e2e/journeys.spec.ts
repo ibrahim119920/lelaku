@@ -72,3 +72,26 @@ test("TC-17 detail trip menampilkan kategori risiko dan faktor", async ({ page }
   await expect(page.getByText(/^Risiko (rendah|sedang|tinggi)$/)).toBeVisible();
   await expect(page.getByText(/Skor \d+\/100/)).toBeVisible();
 });
+
+test("TC-36 halaman fallback offline tampil saat koneksi terputus", async ({ page, context }) => {
+  await page.goto("/login");
+
+  // Tunggu service worker aktif, mengontrol halaman, dan menyimpan /offline di cache.
+  await page.waitForFunction(async () => {
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) {
+      return false;
+    }
+    return Boolean(await caches.match("/offline"));
+  });
+
+  try {
+    await context.setOffline(true);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "Kamu sedang offline" })).toBeVisible();
+    await expect(
+      page.getByText("Koneksi internet terputus. Periksa jaringanmu, lalu coba lagi."),
+    ).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
